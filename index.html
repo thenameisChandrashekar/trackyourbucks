@@ -1482,7 +1482,7 @@ function fieldAllowed(field,a){const t=draft.type;if(a.hidden&&draft[field]!==a.
 function accMeta(field){
   const a=S.accounts.find(x=>x.id===draft[field]);if(!a)return'';
   if(field==='toAccId'||draft.type==='income'){const b=balance(a);return isLiab(a)?`Due ${inr(b)}`:inr(b)}
-  const v=avail(a,draft.id),amt=parseFloat(draft.amt)||0;
+  const v=availFor(a,draft),amt=parseFloat(draft.amt)||0;
   if(v===null)return isLiab(a)?`Due ${inr(balance(a))}`:inr(balance(a));
   if(draft.fromSms)return`${inr(v)}${a.type==='card'?' avail':''}`;
   if(amt>v)return`<span class="over">Only ${inr(v)}</span>`;
@@ -1965,7 +1965,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=55;
+const APP_VER=56;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2969,14 +2969,16 @@ function catPickHTML(){
   return`<div class="catgrid">${tiles}${create}</div>${!list.length&&!q?'<div class="empty">No categories yet</div>':''}`;
 }
 /* money available to spend from an account (null = no limit known) */
-function avail(a,excl){if(a.type==='loan')return null;if(a.type==='card')return +a.limit?(+a.limit)-balance(a,excl):null;return balance(a,excl)}
+function avail(a,excl,upto){if(a.type==='loan')return null;if(a.type==='card')return +a.limit?(+a.limit)-balance(a,excl,upto):null;return balance(a,excl,upto)}
+/* editing an entry that was already saved: check the balance as it was on the entry's date, not today's */
+const availFor=(a,d)=>d&&d.id?avail(a,d.id,d.date||today()):avail(a,d&&d.id);
 function accChips(field,exclude,showBal,types,payOnly){return`<div class="chips">${S.accounts.filter(a=>a.id!==exclude&&(!types||types.includes(a.type))&&(!payOnly||canPayFrom(a)||a.type==='invest')).map(a=>{
-  let bal='';if(showBal){const v=avail(a,draft.id);bal=v===null?'':`<small style="${v<=0?'color:var(--danger)':''}">${inr(v)}${a.type==='card'?' avail':''}</small>`}
+  let bal='';if(showBal){const v=availFor(a,draft);bal=v===null?'':`<small style="${v<=0?'color:var(--danger)':''}">${inr(v)}${a.type==='card'?' avail':''}</small>`}
   return`<button class="chip ${draft[field]===a.id?'on':''}" onclick="A.pick('${field}','${a.id}')">${ACC_ICON[a.type]} ${esc(a.name)}${bal}</button>`}).join('')}</div>`}
 function balWarnHTML(){
   if(!draft||draft.type==='income'||!draft.accId||draft.fromSms)return'';
   const a=S.accounts.find(x=>x.id===draft.accId);if(!a)return'';
-  const v=avail(a,draft.id),amt=parseFloat(draft.amt)||0;
+  const v=availFor(a,draft),amt=parseFloat(draft.amt)||0;
   if(v===null)return'';
   if(amt>v)return`<div class="balwarn bad">⚠️ Insufficient balance — ${esc(a.name)} has only ${inr(v)}${a.type==='card'?' credit available':''}. <button onclick="A.editAcc('${a.id}')">Balance wrong? Update it</button></div>`;
   return amt?`<div class="balwarn">After this: ${inr(v-amt)} ${a.type==='card'?'credit left':'left'} in ${esc(a.name)}</div>`:'';
@@ -3146,8 +3148,8 @@ const A={
     const gOut=d.type==='goal'&&d.dir==='out',gAcc=d.type==='goal'&&(goalOf(d.goalId)||{}).accId;
     if(d.type!=='income'&&!gOut){const sa=S.accounts.find(x=>x.id===d.accId),orig=d.id&&S.txns.find(x=>x.id===d.id);
       if(sa&&isLockedSav(sa)&&!(orig&&orig.accId===sa.id&&orig.amount>=amount))return toast(`${sa.name} is locked savings. Unlock it first to spend or move money out.`,'danger')}
-    if(d.type!=='income'&&!gOut&&!d.fromSms){const a=acc(d.accId),v=S.accounts.includes(a)?avail(a,d.id):null;
-      if(v!==null&&amount>v)return toast(`Insufficient balance in ${a.name}: only ${inr(v)} available`,'danger');}
+    if(d.type!=='income'&&!gOut&&!d.fromSms){const a=acc(d.accId),v=S.accounts.includes(a)?availFor(a,d):null;
+      if(v!==null&&amount>v)return toast(`Insufficient balance in ${a.name}: only ${inr(v)} available${d.id?' on '+fmtD(d.date):''}`,'danger');}
     const t={id:d.id||uid(),type:d.type,amount,accId:d.accId,date:d.date||today(),note:(d.note||'').trim(),ts:d.ts||Date.now()};
     if(t.type==='expense'){t.catId=d.catId;if(d.splits&&d.splits.length>1)t.splits=d.splits.map(x=>({catId:x.catId,amount:Math.round(+x.amount*100)/100}))}
     if(t.type==='transfer')t.toAccId=d.toAccId;
