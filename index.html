@@ -904,6 +904,15 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 .ncchip.mine{box-shadow:inset 0 0 0 1.5px var(--brand);color:var(--brand-ink)}.ncchip .gly{width:20px!important;height:20px!important}
 .addwrap .seg.nc-seg{grid-template-columns:1fr 1fr}.addwrap .seg.nc-seg button{font-size:14px}
 #sheet.docsheet{display:flex;flex-direction:column;padding-bottom:0}.docframe{flex:1;width:100%;min-height:70vh;border:0;border-radius:16px;background:var(--bg);margin-top:6px}
+
+.antabs.n3{grid-template-columns:repeat(3,1fr)}
+.qact{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 4px}
+.qact button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px 8px;border-radius:16px;background:var(--card);box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-b)}
+.qact span{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 9%,transparent)}.qact b{font-size:12px;font-weight:600;color:var(--text)}
+.billhead{display:flex;align-items:center;gap:10px;margin:-4px 4px 8px}.billhead .bar{flex:1;margin:0}.billhead span{font-size:12.5px;color:var(--sub);white-space:nowrap}.billhead b{color:var(--text)}
+.billslist:not(.all) .ispaid{display:none}.billtoggle{justify-content:center;color:var(--brand-ink);font-weight:600;font-size:14px}
+.allpaid{justify-content:center;color:var(--z-safe);font-weight:600;font-size:14px}
+.jumps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.jumps button{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border-radius:14px;font-weight:600;font-size:13.5px;color:var(--brand-ink);background:var(--card);box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-b)}
 </style>
 </head>
 <body>
@@ -2021,7 +2030,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=61;
+const APP_VER=62;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2063,7 +2072,7 @@ function recapSheet(ym){const st=stats(ym);if(!st.spent&&!st.income)return false
   ${top.length?`<div class="lab" style="margin-top:14px">Top categories</div><div class="list">${top.map(([id,v],i)=>`<div class="row">${catIco(cat(id),36)}<span class="rt"><b>${i+1}. ${esc(cat(id).name)}</b><small>${Math.round(v/st.spent*100)}% of spending</small></span><span class="amt">${inr(v)}</span></div>`).join('')}</div>`:''}
   ${big?`<p class="note">Biggest payment: ${inr(big.amount)} · ${esc(big.note||cat(big.catId).name)} on ${fmtD(big.date)}</p>`:''}
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1;margin:0" onclick="A.close();A.tab('budget')">Plan ${ymLabel(shiftYM(ym,1)).split(' ')[0]}</button><button class="btn ghost" style="flex:1;margin:0" onclick="A.shareRecap('${ym}')">${ico('chat')} Share</button></div>`);return true}
-const WHATS_NEW=[['🗂','Easier categories','Choose from 150+ ready-made categories right in the picker, with suggestions as you type a new one'],['🧾','Whole-month budget','Home now shows your total budget — monthly bills plus daily spending — and every category is a Need, Want or Savings you can change'],['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
+const WHATS_NEW=[['🧭','Tidier app','Home has quick actions and folds paid bills; Budget and Accounts are split into clear tabs'],['🗂','Easier categories','Choose from 150+ ready-made categories right in the picker, with suggestions as you type a new one'],['🧾','Whole-month budget','Home now shows your total budget — monthly bills plus daily spending — and every category is a Need, Want or Savings you can change'],['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
 function whatsNewSheet(){openSheet(`<div class="grab"></div><div class="shead"><button></button><b>What’s new</b><button onclick="A.close()">Done</button></div>
   <div class="list">${WHATS_NEW.map(([e,t,d])=>`<div class="row"><span class="ic" style="font-size:24px">${e}</span><span class="rt"><b>${t}</b><small>${d}</small></span></div>`).join('')}</div>
   <button class="btn" style="margin-top:14px" onclick="A.close()">Let’s go</button>`)}
@@ -2531,6 +2540,11 @@ function coachHomeCardHTML(){if(!S.setup)return'';const P=moneyProfile();if(!P.h
   let open=document.body.classList.contains('sheet-open');
   new MutationObserver(()=>{const now=document.body.classList.contains('sheet-open');
     if(open&&!now&&history.state&&history.state.ks){skip=true;history.back()}open=now}).observe(document.body,{attributes:true,attributeFilter:['class']});})();
+
+/* section tabs used on Budget and Accounts so each screen shows one job at a time */
+function secTabs(key,items){const cur=ui[key]||items[0][0];return`<div class="antabs n${items.length}">${items.map(([k,l,ic])=>`<button class="${cur===k?'on':''}" onclick="A.secTab('${key}','${k}')">${ico(ic,18)}<span>${l}</span></button>`).join('')}</div>`}
+const toolRow=(ic,t,sub,act,right='')=>`<button class="srow" onclick="${act}">${kIcon(ic,30)}<span class="rt"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${right!==''?`<span class="sval">${right}</span>`:''}<span class="schev">›</span></button>`;
+const toolGroup=(t,rows)=>`<div class="sglab">${t}</div><div class="sgroup">${rows}</div>`;
 /* ---------- rendering ---------- */
 function render(){
   _bc.clear();
@@ -2587,19 +2601,16 @@ function vHome(){
     ${st.budget?(()=>{const tp=st.spent/st.budget,z=zoneOf(tp);return`<div class="totbud"><div class="tb-h"><b>Total budget this month</b><span class="ztag ${z}"><i></i>${Math.round(tp*100)}%</span></div><div class="bar"><i class="${tone(tp)}" style="width:${Math.min(tp,1)*100}%"></i></div>
     <div class="tb-row"><span>Bills <b>${inr(st.fixedSpent)}</b> / ${inr(st.fixedBudget)}</span><span>Daily <b>${inr(st.varSpent)}</b> / ${inr(st.varBudget)}</span></div>
     <div class="tb-row"><span>Total <b>${inr(st.spent)}</b> of ${inr(st.budget)}</span><span class="${st.budget-st.spent<0?'over':''}">${st.budget-st.spent>=0?inr(st.budget-st.spent)+' left':inr(st.spent-st.budget)+' over'}</span></div></div>`})():''}
-    <div class="stats3"><div>Daily budget<b>${inr(st.varBudget)}</b></div><div>Spent<b>${inr(st.varSpent)}</b></div><div>Per day<b>${inr(st.varBudget/dim)}</b></div></div>
   </div>
-  ${isCur?coachHomeCardHTML()+streakHTML()+installCardHTML():''}
+  <div class="qact">${[['Expense','bag',"A.add()"],['Income','income',"A.add({type:'income'})"],['Transfer','swap',"A.add({type:'transfer'})"],['Savings','piggy',"A.add({type:'goal'})"],['Reports','chartcol',"A.analytics()"]].map(([l,ic,a])=>`<button onclick="${a}"><span>${kIcon(ic,26)}</span><b>${l}</b></button>`).join('')}</div>
+  ${isCur?coachHomeCardHTML():''}
   ${billsSection(ym,st)}
   <h2>Daily spending <button onclick="A.tab('budget')">See all</button></h2>
   <div class="list">${cats.length?cats.map(c=>catCard(c,st.byCat[c.id]||0)).join(''):`<div class="empty">Set daily-spending budgets in the Budget tab.</div>`}</div>
-  <div class="card" style="margin-top:14px"><div class="stats3" style="margin:0;padding:0;border:0"><div>Total budget<b>${inr(st.budget)}</b></div><div>Total spent<b>${inr(st.spent)}</b></div><div>Income<b>${inr(st.income||S.income)}</b></div></div></div>
-  <h2>Daily spending</h2>
-  <div class="card">${dailyChart(ym,st)}</div>
   ${S.family?`<button class="anlink" onclick="A.family()">${kIcon('family',34)}<div class="rt"><b>${esc(S.family.name||'Family')}</b><small>${famCache&&famCache.members?'Together this month: '+inr(famCache.members.reduce((a,m)=>a+((m.months&&m.months[curYM()]&&m.months[curYM()].spent)||0),0)):'See everyone’s spending this month'}</small></div><span class="sub">›</span></button>`:''}
-  <button class="anlink" onclick="A.analytics()">${kIcon('chartcol',34)}<div class="rt"><b>Spending analytics</b><small>Charts for any date range · download as PDF</small></div><span class="sub">›</span></button>
   <h2>Recent <button onclick="A.tab('txns')">See all</button></h2>
-  <div class="list">${recent.length?recent.map(txRow).join(''):`<div class="empty">No transactions yet.<br>Tap <b style="color:var(--accent)">+</b> right after you pay.</div>`}</div>`;
+  <div class="list">${recent.length?recent.map(txRow).join(''):`<div class="empty">No transactions yet.<br>Tap <b style="color:var(--accent)">+</b> right after you pay.</div>`}</div>
+  ${isCur?streakHTML()+installCardHTML():''}`;
 }
 
 function billsSection(ym,st){
@@ -2621,10 +2632,13 @@ function billsSection(ym,st){
       return`<div class="row billsub ${xp?'done':''}"><span class="subln">└</span>${catIco(x,30)}<span class="rt" onclick="A.editCat('${x.id}')" style="cursor:pointer"><b>${esc(x.name)}</b><small>${xst}</small></span>${xr}</div>`}).join('');
     const subDone=subs.filter(x=>{const xb=budgetFor(x,ym),xs=catSpent(x.id,ym);return xb?xs>=xb*.98:xs>0}).length;
     if(subs.length&&!paid)status=`${subDone}/${subs.length} paid · ${inr(s)} of ${inr(b)}`;
-    return`<div class="row">${catIco(c)}<span class="rt" onclick="A.editCat('${c.id}')" style="cursor:pointer"><b>${esc(c.name)}</b><small>${status}</small></span>${right}</div>${subRows}`}).join('');
+    const pc=paid?' ispaid':'';return`<div class="row${pc}">${catIco(c)}<span class="rt" onclick="A.editCat('${c.id}')" style="cursor:pointer"><b>${esc(c.name)}</b><small>${status}</small></span>${right}</div>${pc?subRows.replace(/class="row billsub/g,'class="row billsub ispaid'):subRows}`}).join('');
   const fxd=fx.filter(c=>billDue(c,ym)||st.byCat[c.id]),done=fxd.filter(c=>{const b=budgetFor(c,ym)||subsOf(c.id).reduce((a,x)=>a+budgetFor(x,ym),0),s=st.byCat[c.id]||0;return b?s>=b*.98:s>0}).length;
   const fxB=fxd.reduce((a,c)=>a+(budgetFor(c,ym)||subsOf(c.id).reduce((q,x)=>q+budgetFor(x,ym),0)),0);
-  return`<h2>Monthly bills <span class="sub" style="font-weight:500">${done}/${fxd.length} paid · ${inr(st.fixedSpent)} of ${inr(Math.max(fxB,st.fixedBudget))}</span></h2><div class="list">${rows}</div><button class="addacc" style="margin-top:10px" onclick="A.upcoming()">${ico('cal')} Upcoming payments — bills, cards, EMIs</button>`;
+  const nPaid=(rows.match(/class="row ispaid/g)||[]).length,nMain=(rows.match(/class="row(?: ispaid)?"/g)||[]).length,allOpen=ui.billsAll;
+  return`<h2>Monthly bills <button onclick="A.upcoming()">Upcoming</button></h2>
+  <div class="billhead"><div class="bar"><i class="${done===fxd.length&&fxd.length?'safe':'warn'}" style="width:${fxd.length?done/fxd.length*100:0}%"></i></div><span><b>${done}/${fxd.length} paid</b> · ${inr(st.fixedSpent)} of ${inr(Math.max(fxB,st.fixedBudget))}</span></div>
+  <div class="list billslist ${allOpen?'all':''}">${nPaid&&nPaid>=nMain&&!allOpen?'<div class="row allpaid">✓ All bills due this month are paid</div>':''}${rows}${nPaid?`<button class="row billtoggle" onclick="A.billsAll()">${allOpen?'Hide paid bills':'Show '+nPaid+' paid bill'+(nPaid>1?'s':'')}</button>`:''}</div>`;
 }
 
 function dailyChart(ym,st){
@@ -2684,8 +2698,27 @@ function txList(){
 }
 
 function vBudget(){
-  const st=stats(ui.ym),tb=st.budget,unalloc=(+S.income||0)-tb,fc=forecast(ui.ym);
-  return`${banner('budget','Budget','Plan every rupee',monthSwitch())}
+  const st=stats(ui.ym),tb=st.budget,unalloc=(+S.income||0)-tb,fc=forecast(ui.ym),tab=ui.bTab||'plan';
+  const top=`${banner('budget','Budget','Plan every rupee',monthSwitch())}${secTabs('bTab',[['plan','Overview','pie'],['cats','Categories','grid'],['goals','Goals','piggy'],['tools','Tools','sliders']])}`;
+  if(tab==='cats')return`${top}
+  <h2>Monthly bills <button onclick="A.newCat(true)">+ Add</button></h2>
+  <div class="list">${S.categories.filter(c=>c.fixed&&!c.parent).map(c=>catCard(c,st.byCat[c.id]||0)).join('')||'<div class="empty">No fixed bills yet.</div>'}</div>
+  <p class="note">Rent, EMIs, bills, insurance. ${inr(st.fixedSpent)} of ${inr(st.fixedBudget)} paid. Not counted in your daily limit.${(()=>{const L=S.categories.filter(c=>c.fixed&&!c.parent&&bStep(c)>1);return L.length?` Set aside ${inr(L.reduce((a,c)=>a+(+c.budget||0)/bStep(c),0))}/month for ${L.length} quarterly/yearly bill${L.length>1?'s':''}.`:''})()}</p>
+  <h2>Daily spending <button onclick="A.newCat(false)">+ Add</button></h2>
+  <div class="list">${S.categories.filter(c=>!c.fixed&&!c.parent).map(c=>catCard(c,st.byCat[c.id]||0)).join('')||'<div class="empty">No daily categories yet.</div>'}</div>
+  <p class="note">${inr(st.varBudget)} spread over the month = ${inr(st.varBudget/pDays(ui.ym))}/day. Tap a category to change its limit, turn on rollover, or see its history.</p>
+  <button class="btn ghost" style="margin-top:12px" onclick="A.subCats()">${ico('grid')} Manage sub-categories</button>`;
+  if(tab==='goals')return`${top}
+  <h2>Savings goals <button onclick="A.newGoal()">+ Add</button></h2>
+  <div class="list">${(S.goals||[]).map(goalCard).join('')||'<div class="empty">Saving for a phone, a trip or an emergency fund?<br>Add a goal and see how much to save each month.</div>'}</div>
+  <h2>Trips & events <button onclick="A.newEvent()">+ Add</button></h2>
+  <div class="list">${(S.events||[]).map(eventCard).join('')||'<div class="empty">Give a trip, wedding or festival its own budget.<br>Entries tagged for it are tracked here.</div>'}</div>
+`;
+  if(tab==='tools')return`${top}
+  ${toolGroup('Plan your month',toolRow('wand','Suggest budgets','Based on what you usually spend',"A.suggest()")+toolRow('cal','Customise this month','Change amounts for '+ymLabel(ui.ym)+' only',"A.monthSheet()",monthCustom(ui.ym)?'Custom':'')+toolRow('cal','Budget month starts','Match it to your salary day',"A.periodSheet()",'on the '+ord(startDay())))}
+  ${toolGroup('Categories',toolRow('grid','Sub-categories','Add, remove or see them',"A.subCats()",S.categories.filter(c=>c.parent).length)+toolRow('scale','Needs · Wants · Savings','Choose which bucket each category belongs to',"A.nwSheet()"))}
+  ${toolGroup('Bills & reminders',toolRow('cal','Upcoming payments','Bills, cards and EMIs due soon',"A.upcoming()")+toolRow('bell','Add bill reminders to Calendar','Get alerts even when the app is closed',"A.calendar()")+toolRow('repeat','Recurring entries','Added automatically on their dates',"A.recurSheet()",(S.recurring||[]).length))}`;
+  return`${top}
   <div class="card"><div class="stats3" style="margin:0;padding:0;border:0"><div>Budget<b>${inr(tb)}</b></div><div>Spent<b>${inr(st.spent)}</b></div><div>${tb-st.spent>=0?'Left':'Over'}<b style="${tb-st.spent<0?'color:var(--danger)':''}">${inr(Math.abs(tb-st.spent))}</b></div></div>
   <div class="bar"><i class="${tone(tb?st.spent/tb:0)}" style="width:${tb?Math.min(st.spent/tb,1)*100:0}%"></i></div>${tb?`<div class="zrow">${zoneTag(st.spent/tb)}<span class="zlegend"><i class="safe"></i>&lt;70% <i class="warn"></i>71–90% <i class="danger"></i>91%+</span></div>`:''}
   ${fc?`<div class="fcast ${fc.proj>fc.budget&&fc.budget?'bad':''}"><span>📈</span><div><b>Month-end forecast: ${inr(fc.proj)}</b><small>${fc.budget?(fc.proj>fc.budget?`At this pace you'll overshoot by ${inr(fc.proj-fc.budget)} — keep daily spends under ${inr(Math.max(0,(st.varBudget-st.varSpent)/(fc.dim-fc.dn+1)))}/day`:`On pace to finish ${inr(fc.budget-fc.proj)} under budget`):'Based on your spending so far'} · day ${fc.dn} of ${fc.dim}</small></div></div>`:''}
@@ -2694,24 +2727,10 @@ function vBudget(){
     <div><b>${monthCustom(ui.ym)?ico('cal')+' Customised for '+ymLabel(ui.ym):ico('sheet')+' Using your default template'}</b><small>${monthCustom(ui.ym)?Object.keys(S.monthBudgets[ui.ym]).length+' categories changed for this month only':'The same budget repeats every month until you change it'}</small></div>
     <button onclick="A.monthSheet()">${monthCustom(ui.ym)?'Edit':'Customise '+ymLabel(ui.ym).split(' ')[0]}</button>
   </div>
-  <div class="btools"><button onclick="A.suggest()">${ico('wand')} Suggest budgets</button><button onclick="A.periodSheet()">${ico('cal')} Month starts ${ord(startDay())}</button></div>
-  <h2>Monthly bills <button onclick="A.newCat(true)">+ Add</button></h2>
-  <div class="list">${S.categories.filter(c=>c.fixed&&!c.parent).map(c=>catCard(c,st.byCat[c.id]||0)).join('')||'<div class="empty">No fixed bills yet.</div>'}</div>
-  <button class="addacc" style="margin-top:10px" onclick="A.calendar()">${ico('bell')} Add bill reminders to iPhone Calendar</button>
-  <p class="note">Rent, EMIs, bills, insurance. ${inr(st.fixedSpent)} of ${inr(st.fixedBudget)} paid. Not counted in your daily limit.${(()=>{const L=S.categories.filter(c=>c.fixed&&!c.parent&&bStep(c)>1);return L.length?` Set aside ${inr(L.reduce((a,c)=>a+(+c.budget||0)/bStep(c),0))}/month for ${L.length} quarterly/yearly bill${L.length>1?'s':''}.`:''})()}</p>
-  <button class="addacc" style="margin-top:6px" onclick="A.upcoming()">${ico('cal')} Upcoming payments</button>
-  <h2>Daily spending <button onclick="A.newCat(false)">+ Add</button></h2>
-  <div class="list">${S.categories.filter(c=>!c.fixed&&!c.parent).map(c=>catCard(c,st.byCat[c.id]||0)).join('')||'<div class="empty">No daily categories yet.</div>'}</div>
-  <button class="btn ghost" style="margin-top:12px" onclick="A.subCats()">${ico('grid')} Manage sub-categories</button>
-  <p class="note">${inr(st.varBudget)} spread over the month = ${inr(st.varBudget/pDays(ui.ym))}/day. Tap a category to change its limit, turn on rollover, or see its history.</p>
-  <h2>Savings goals <button onclick="A.newGoal()">+ Add</button></h2>
-  <div class="list">${(S.goals||[]).map(goalCard).join('')||'<div class="empty">Saving for a phone, a trip or an emergency fund?<br>Add a goal and see how much to save each month.</div>'}</div>
-  <h2>Trips & events <button onclick="A.newEvent()">+ Add</button></h2>
-  <div class="list">${(S.events||[]).map(eventCard).join('')||'<div class="empty">Give a trip, wedding or festival its own budget.<br>Entries tagged for it are tracked here.</div>'}</div>
   <h2>Last 6 months</h2>
-  ${historyHTML()}`;
+  ${historyHTML()}
+  <div class="jumps"><button onclick="A.secTab('bTab','cats')">${ico('grid')} Edit category budgets</button><button onclick="A.secTab('bTab','goals')">${ico('piggy')} Savings goals</button></div>`;
 }
-
 const CARD_THEMES=[['#1f2937','#4b5563'],['#0b3a8c','#2563eb'],['#4c1d95','#a855f7'],['#7f1d1d','#e11d48'],['#064e3b','#10b981'],['#78350f','#d97706'],['#0a0a0a','#3f3f46']];
 const BOOK_THEMES=['#1e3a8a','#7f1d1d','#14532d','#134e4a','#4c1d95','#3f3f46'];
 const ddmm=ds=>{const[,m,d]=ds.split('-');return d+'-'+m};
@@ -2726,16 +2745,15 @@ function vAccounts(){
     <div class="nw-top"><small>NET WORTH</small><b>${inr(nw.total)}</b><span>${nw.total>=0?'Everything you own, minus what you owe':'What you owe is more than what you have'}</span></div>
     <div class="nw-stats"><div><i style="background:#60a5fa"></i>Bank & cash<b>${inr(nw.own)}</b></div><div><i style="background:#34d399"></i>Savings & inv.<b>${inr(nw.si)}</b></div><div><i style="background:#f87171"></i>Cards & loans<b>${inr(nw.owe)}</b></div></div>
     ${nw.rec||nw.pay?`<div class="nw-foot">${nw.rec?`Others owe you ${inr(nw.rec)}`:''}${nw.rec&&nw.pay?' · ':''}${nw.pay?`You owe others ${inr(nw.pay)}`:''}</div>`:''}</div>
-  ${nwTrendHTML()}
-  ${debtsHTML()}
-  ${groupsHTML()}
-  ${sec('card','Credit cards','Add credit card')}
+  ${secTabs('aTab',[['accs','Accounts','walletcards'],['people','People','userg'],['trend','Net worth','trend']])}
+  ${(ui.aTab||'accs')==='people'?debtsHTML()+groupsHTML():(ui.aTab||'accs')==='trend'?nwTrendHTML()+'<p class="note">Your net worth at the end of each month: everything you own minus what you owe.</p>':`
   ${sec('bank','Bank accounts','Add bank account')}
   ${sec('cash','Cash','Add cash wallet')}
+  ${sec('card','Credit cards','Add credit card')}
   ${sec('savings','Savings','Add savings / FD / RD')}
   ${sec('invest','Investments','Add investment')}
   ${sec('loan','Loans & EMIs','Add loan')}
-  ${arch.length?`<button class="addacc" style="margin-top:16px" onclick="A.togArch()">${ui.showArch?'Hide':'Show'} ${arch.length} archived account${arch.length>1?'s':''}</button>`:''}
+  ${arch.length?`<button class="addacc" style="margin-top:16px" onclick="A.togArch()">${ui.showArch?'Hide':'Show'} ${arch.length} archived account${arch.length>1?'s':''}</button>`:''}`}
 `;
 }
 function cardVisual(a){
@@ -3540,6 +3558,8 @@ const A={
   doc(sec){sfx('select');const T={privacy:'Privacy policy',terms:'Terms of use',delete:'Data deletion'};
     openSheet(`<div class="shead"><button></button><b>${T[sec]||'Kharcha'}</b><button onclick="A.close()">Done</button></div><iframe class="docframe" src="privacy.html?embed=1#${sec}" title="${T[sec]||'Kharcha'}"></iframe>`);$('#sheet').classList.add('full','docsheet')},
   setNW(id,k,fromCat){const c=S.categories.find(x=>x.id===id);if(!c)return;c.nw=k;sfx('select');save();if(fromCat)return;nwSheet()},
+  billsAll(){ui.billsAll=!ui.billsAll;sfx('select');render()},
+  secTab(key,k){ui[key]=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
   anTab(k){ui.anTab=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
   coach(){ui.tab='txns';ui.act='an';ui.anTab='coach';render();scrollTo(0,0)},
   cmp(k,v,live){ui[k]=+v;if(live){const lab=event&&event.target&&event.target.nextElementSibling;if(lab)lab.textContent=k==='cm'?inr(+v):k==='cy'?v+' years':v+'% a year';return}const el=$('#cmpd');if(el)el.outerHTML=compoundHTML()},
