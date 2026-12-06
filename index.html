@@ -894,6 +894,15 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 .nwrow{gap:10px}.nwrow .rt small{color:var(--sub);font-size:11.5px}.nwrow.sub{padding-left:22px}
 .nwseg{display:flex;gap:2px;padding:2px;border-radius:10px;background:var(--chip);flex:none}.nwseg button{padding:6px 8px;border-radius:8px;font-size:12px;font-weight:600;color:var(--sub)}
 .nwseg button.on{color:#fff}.nwseg button.on.need{background:var(--brand)}.nwseg button.on.want{background:var(--z-warn)}.nwseg button.on.save{background:var(--z-safe)}
+
+.catgrps{display:grid;gap:6px;padding:0 2px 8px}.catgrp{border-radius:14px;background:var(--chip);overflow:hidden}
+.catgrp summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;font-size:14.5px}.catgrp summary::-webkit-details-marker{display:none}
+.catgrp summary span{font-size:12px;font-weight:700;color:var(--sub);background:var(--card);padding:2px 9px;border-radius:99px}.catgrp summary::after{content:'›';margin-left:8px;color:var(--sub);transition:transform .2s}.catgrp[open] summary::after{transform:rotate(90deg)}
+.catgrp .pkrow{background:var(--card)}
+.ncsug-h{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin:10px 2px 6px}
+.ncchips{display:flex;flex-wrap:wrap;gap:6px}.ncchip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1px var(--sep);color:var(--text)}
+.ncchip.mine{box-shadow:inset 0 0 0 1.5px var(--brand);color:var(--brand-ink)}.ncchip .gly{width:20px!important;height:20px!important}
+.addwrap .seg.nc-seg{grid-template-columns:1fr 1fr}.addwrap .seg.nc-seg button{font-size:14px}
 </style>
 </head>
 <body>
@@ -1573,8 +1582,19 @@ function catListHTML(){
   const recent=S.categories.filter(c=>n[c.id]).sort((a,b)=>n[b.id]-n[a.id]).slice(0,5);
   return newCatHTML('pick')+(recent.length?`<div class="pklab">Recently used</div>${recent.map(c=>catRowHTML(c,ym)).join('')}`:'')
     +`<div class="pklab">Daily spending</div>${S.categories.filter(c=>!c.fixed&&!c.parent).map(c=>catRowHTML(c,ym)+subsOf(c.id).map(x=>catRowHTML(x,ym,true)).join('')).join('')}`
-    +`<div class="pklab">Monthly bills</div>${S.categories.filter(c=>c.fixed&&!c.parent).map(c=>catRowHTML(c,ym)+subsOf(c.id).map(x=>catRowHTML(x,ym,true)).join('')).join('')}`;
+    +`<div class="pklab">Monthly bills</div>${S.categories.filter(c=>c.fixed&&!c.parent).map(c=>catRowHTML(c,ym)+subsOf(c.id).map(x=>catRowHTML(x,ym,true)).join('')).join('')}`
+    +catalogPickHTML();
 }
+/* every catalogue category you haven't added yet, grouped — tap one to add it and use it */
+function catalogPickHTML(){const out=CAT_GROUPS.map((g,gi)=>{const items=STD_CATS.filter(x=>x[3]===gi&&!hasCat(x[1]));if(!items.length)return'';
+  return`<details class="catgrp"><summary><b>${esc(g)}</b><span>${items.length}</span></summary>${items.map(([k,n,f])=>`<button class="pkrow" onclick="A.quickStd('${esc(n)}')">${glyphSVG(glyphFor({icon:k,name:n}),40)}<span class="rt"><b>${esc(n)}</b><small>${f?'Monthly bill':'Daily spending'}${CAT_HINT[n.toLowerCase()]?' · '+esc(CAT_HINT[n.toLowerCase()]):''}</small></span><span class="addtag">Add</span></button>`).join('')}</details>`}).join('');
+  return out?`<div class="pklab">More categories · tap to add</div><div class="catgrps">${out}</div>`:''}
+function ncSugHTML(mode,v){const q=String(v||'').trim().toLowerCase(),uses=mode==='pick';
+  const mine=q?S.categories.filter(c=>c.name.toLowerCase().includes(q)).slice(0,3):[];
+  const lib=(q?STD_CATS.filter(x=>catMatch(x,q)):STD_CATS).filter(x=>!hasCat(x[1])).slice(0,q?8:10);
+  if(!mine.length&&!lib.length)return q?'<div class="ncsug-h">No ready-made match — create your own below.</div>':'';
+  return`${mine.length&&uses?`<div class="ncsug-h">Already yours</div><div class="ncchips">${mine.map(c=>`<button class="ncchip mine" onclick="A.ncUseMine('${c.id}')">${glyphSVG(glyphFor(c),20)}${esc(c.name)}</button>`).join('')}</div>`:''}
+  ${lib.length?`<div class="ncsug-h">${q?'Ready-made matches':'Popular ideas'} · tap to add</div><div class="ncchips">${lib.map(([k,n,f])=>`<button class="ncchip" onclick="A.ncUseStd('${mode}','${esc(n)}')">${glyphSVG(glyphFor({icon:k,name:n}),20)}${esc(n)}</button>`).join('')}</div>`:''}`}
 function catPickerView(){
   return`<div class="addwrap">${pickHead('Choose category')}
   <div class="catsearch"><span>🔍</span><input id="catq" placeholder="Search or create a category" value="${esc(ui.catq||'')}" oninput="A.catq(this.value)" autocomplete="off" enterkeyhint="done">${ui.catq?`<button onclick="A.catq('');$('#catq').value=''" aria-label="Clear">✕</button>`:''}</div>
@@ -1596,6 +1616,7 @@ function newCatHTML(mode){
   if(ui.ncOpen!==mode)return`<button class="pkrow create" onclick="A.ncOpen('${mode}')"><span class="plus">＋</span><span class="rt"><b>Create a new category</b><small>Your own name, icon picked for you</small></span><span class="chev">›</span></button>`;
   const nc=ui.nc||{name:'',fixed:false};
   return`<div class="newcat"><div class="nc-row"><span id="ncprev">${glyphSVG(glyphFor({name:nc.name||'',icon:guessIcon(nc.name||'')}),44)}</span><input id="ncname" placeholder="Category name, e.g. Gym, Chai, Tailor" value="${esc(nc.name)}" oninput="A.ncName(this.value)" maxlength="30" autocomplete="off" enterkeyhint="done"></div>
+    <div id="ncsug" data-mode="${mode}">${ncSugHTML(mode,nc.name)}</div>
     <div class="seg nc-seg"><button id="ncD" class="${nc.fixed?'':'on'}" onclick="A.ncFixed('${mode}',false)">🛒 Daily spending</button><button id="ncM" class="${nc.fixed?'on':''}" onclick="A.ncFixed('${mode}',true)">📅 Monthly bill</button></div>
     <div class="nc-btns"><button class="btn ghost" onclick="A.ncCancel('${mode}')">Cancel</button><button class="btn" onclick="A.ncCreate('${mode}')">${mode==='pick'?'Create & use':'Create'}</button></div></div>`;
 }
@@ -1999,7 +2020,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=59;
+const APP_VER=60;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2041,7 +2062,7 @@ function recapSheet(ym){const st=stats(ym);if(!st.spent&&!st.income)return false
   ${top.length?`<div class="lab" style="margin-top:14px">Top categories</div><div class="list">${top.map(([id,v],i)=>`<div class="row">${catIco(cat(id),36)}<span class="rt"><b>${i+1}. ${esc(cat(id).name)}</b><small>${Math.round(v/st.spent*100)}% of spending</small></span><span class="amt">${inr(v)}</span></div>`).join('')}</div>`:''}
   ${big?`<p class="note">Biggest payment: ${inr(big.amount)} · ${esc(big.note||cat(big.catId).name)} on ${fmtD(big.date)}</p>`:''}
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1;margin:0" onclick="A.close();A.tab('budget')">Plan ${ymLabel(shiftYM(ym,1)).split(' ')[0]}</button><button class="btn ghost" style="flex:1;margin:0" onclick="A.shareRecap('${ym}')">${ico('chat')} Share</button></div>`);return true}
-const WHATS_NEW=[['🧾','Whole-month budget','Home now shows your total budget — monthly bills plus daily spending — and every category is a Need, Want or Savings you can change'],['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
+const WHATS_NEW=[['🗂','Easier categories','Choose from 150+ ready-made categories right in the picker, with suggestions as you type a new one'],['🧾','Whole-month budget','Home now shows your total budget — monthly bills plus daily spending — and every category is a Need, Want or Savings you can change'],['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
 function whatsNewSheet(){openSheet(`<div class="grab"></div><div class="shead"><button></button><b>What’s new</b><button onclick="A.close()">Done</button></div>
   <div class="list">${WHATS_NEW.map(([e,t,d])=>`<div class="row"><span class="ic" style="font-size:24px">${e}</span><span class="rt"><b>${t}</b><small>${d}</small></span></div>`).join('')}</div>
   <button class="btn" style="margin-top:14px" onclick="A.close()">Let’s go</button>`)}
@@ -3699,7 +3720,7 @@ const A={
   view(v){if(v==='receipt'&&!needPro('Receipt photos',true))return;draft.view=v;if(v==='cat'){ui.catq='';ui.ncOpen=null}renderAdd()},
   ncOpen(mode){ui.ncOpen=mode;ui.nc={name:'',fixed:false,touched:false};ncRefresh(mode);setTimeout(()=>{const i=$('#ncname');if(i){i.focus();i.scrollIntoView({block:'center'})}},60)},
   ncCancel(mode){ui.ncOpen=null;ncRefresh(mode)},
-  ncName(v){ui.nc.name=v;const pv=$('#ncprev');if(pv)pv.innerHTML=glyphSVG(glyphFor({name:v,icon:guessIcon(v)}),44);
+  ncName(v){ui.nc.name=v;const sg=$('#ncsug');if(sg)sg.innerHTML=ncSugHTML(sg.dataset.mode,v);const pv=$('#ncprev');if(pv)pv.innerHTML=glyphSVG(glyphFor({name:v,icon:guessIcon(v)}),44);
     if(!ui.nc.touched){ui.nc.fixed=FIXED_RE.test(v);const d=$('#ncD'),m=$('#ncM');if(d&&m){d.classList.toggle('on',!ui.nc.fixed);m.classList.toggle('on',ui.nc.fixed)}}},
   ncFixed(mode,f){ui.nc.fixed=f;ui.nc.touched=true;const d=$('#ncD'),m=$('#ncM');if(d&&m){d.classList.toggle('on',!f);m.classList.toggle('on',f)}},
   ncCreate(mode){const raw=String((ui.nc&&ui.nc.name)||'').trim().replace(/\s+/g,' ');if(!raw)return toast('Type a name for the category','warn');
@@ -3710,6 +3731,9 @@ const A={
     if(mode==='pick'){draft.catId=c.id;draft.view='main';renderAdd()}
     else{ncRefresh(mode);const e=$('#catEd');if(e){e.innerHTML=catEdLists();const t=$('#catTotal');if(t)t.innerHTML=catTotalHTML()}}},
   pickAcc(f,id){draft[f]=id;if(f==='accId'&&draft.toAccId===id)draft.toAccId=null;draft.view='main';renderAdd()},
+  ncUseMine(id){ui.ncOpen=null;ui.nc={name:'',fixed:false};draft.catId=id;ui.catq='';draft.view='main';sfx('select');renderAdd()},
+  ncUseStd(mode,name){ui.ncOpen=null;ui.nc={name:'',fixed:false};if(mode==='pick')return A.quickStd(name);const x=STD_BY_NAME.get(stdKey(name));if(!x)return;
+    if(mode==='toggle'){if(!hasCat(x[1]))A.obToggle(x[1]);else ncRefresh(mode);return}A.addStd(x[0],x[1],x[2]?1:0,'main');ncRefresh(mode)},
   quickStd(name){const x=STD_BY_NAME.get(stdKey(name));if(!x)return;let c=hasCat(x[1]);if(!c){c={id:uid(),icon:x[0],emoji:'',name:x[1],budget:0,fixed:!!x[2]};S.categories.push(c);save();sfx('save');toast(`Added “${x[1]}”`)}draft.catId=c.id;ui.catq='';draft.view='main';renderAdd()},
   setTheme(t){prefs.theme=t;savePrefs();applyTheme();render()},
   toggleTheme(){A.setTheme(isDark()?'light':'dark')},
