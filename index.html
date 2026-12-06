@@ -913,6 +913,13 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 .billslist:not(.all) .ispaid{display:none}.billtoggle{justify-content:center;color:var(--brand-ink);font-weight:600;font-size:14px}
 .allpaid{justify-content:center;color:var(--z-safe);font-weight:600;font-size:14px}
 .jumps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.jumps button{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border-radius:14px;font-weight:600;font-size:13.5px;color:var(--brand-ink);background:var(--card);box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-b)}
+
+/* sheets: reliable touch scrolling on iPhone and Android */
+#sheet{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;max-height:92dvh;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--bg)!important}
+#sheet.full{touch-action:auto}#sheet .pklist,#sheet .list,#sheet .sgroup{touch-action:pan-y}
+#sheet .nwseg button{touch-action:manipulation}
+.prodays{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.2);margin:8px 0 4px;overflow:hidden}.prodays i{display:block;height:100%;border-radius:99px;background:#fff}
+.procard .prodl{display:block;font-size:12px}.procard .prodl b{color:#fff}
 </style>
 </head>
 <body>
@@ -2030,7 +2037,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=62;
+const APP_VER=63;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2119,6 +2126,10 @@ const FREE_VS_PRO=[
 const proRef=()=>'KH'+((cloudUser&&cloudUser.uid)||'guest').replace(/[^A-Za-z0-9]/g,'').slice(0,6).toUpperCase();
 const proUntil=()=>+prefs.proUntil||0;
 const proPending=()=>(+prefs.proPending||0)>Date.now();
+function proDaysHTML(){const u=proUntil(),now=Date.now();let tot,left;
+  if(u>now){const pl=PLANS[(prefs.proReq&&prefs.proReq.plan)||'yearly']||PLANS.yearly;tot=pl.days;left=Math.ceil((u-now)/864e5);tot=Math.max(tot,left)}
+  else if(!prefs.pro&&typeof trialLeft==='function'&&trialLeft()>0){tot=TRIAL_DAYS;left=trialLeft()}else return'';
+  const used=Math.max(0,tot-left);return`<span class="prodays"><i style="width:${Math.min(100,used/tot*100)}%"></i></span><small class="prodl"><b>${left} day${left>1?'s':''} left</b> · ${used} used of ${tot}${u>now?' · ends '+fmtD(isoDate(new Date(u))):' · free trial'}</small>`}
 function proStatusLine(){if(proUntil()>Date.now())return`Pro active till ${fmtD(isoDate(new Date(proUntil())))}`;if(proPending())return'Payment received — verifying (Pro is on meanwhile)';if(prefs.pro)return'Pro active (Google Play)';
   return trialLeft()?`Free trial · ${trialLeft()} day${trialLeft()>1?'s':''} left`:'Free plan'}
 function upiProLink(plan,app){const p=PLANS[plan],q=`pa=${OWNER_UPI}&pn=${encodeURIComponent(OWNER_PN)}&am=${p.amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Kharcha Pro ${p.label} ${proRef()}`)}`;
@@ -2147,13 +2158,9 @@ async function proPaySheet(plan){const p=PLANS[plan];
   <div class="card" style="text-align:center"><small class="sub">Kharcha Pro · ${p.label}</small><div class="big">₹${p.amt}</div><div class="sub">Reference <b>${proRef()}</b> — added to the payment note</div></div>
   <div class="lab" style="margin-top:14px">Pay with</div>
   <div class="proapps">${PRO_APPS.map(([k,l])=>`<button onclick="A.proOpen('${plan}','${k}')">${k==='any'?'<span class="pa-any">UPI</span>':`<span class="pa-${k}">${l.slice(0,1)}</span>`}<b>${l}</b></button>`).join('')}</div>
-  <div class="lab" style="margin-top:14px">Or scan / pay to UPI ID</div>
-  <div class="card" style="text-align:center"><div id="proqr" class="proqr"></div>
-   <div class="upiid" onclick="A.copy('${OWNER_UPI}')">${OWNER_UPI} <span>📋</span></div><div class="sub">Amount ₹${p.amt} · note ${proRef()}</div>
-   <button class="paybtn" style="margin-top:8px" onclick="A.proQRSave()">⬇︎ Save QR to scan from gallery</button></div>
+  <div class="sub" style="text-align:center;margin-top:12px">App not listed? Pay <b class="upiid" style="display:inline-flex" onclick="A.copy('${OWNER_UPI}')">${OWNER_UPI} 📋</b> from any UPI app.</div>
   <button class="btn" style="margin-top:12px" onclick="A.proUTR('${plan}')">I’ve paid — enter UPI reference</button>
-  <p class="note">If an app says the payment can’t be completed, copy the UPI ID and pay from inside the app, or save the QR and scan it from your gallery.</p>`);
-  try{await loadQR();const q=qrcode(0,'M');q.addData(upiProLink(plan,'any'));q.make();const el=$('#proqr');if(el)el.innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true})}catch(e){const el=$('#proqr');if(el)el.textContent='QR needs internet'}}
+  <p class="note">If an app says the payment can’t be completed, copy the UPI ID and pay from inside that app.</p>`)}
 function proUTRSheet(plan){const p=PLANS[plan||'yearly'];
   openSheet(`<div class="grab"></div><div class="shead"><button onclick="A.pro()">‹ Back</button><b>Confirm payment</b><button onclick="A.proSubmit()">Submit</button></div>
   <div class="seg seg2" style="margin-bottom:12px">${['yearly','monthly'].map(k=>`<button class="${(plan||'yearly')===k?'on':''}" onclick="A.proUTR('${k}')">${PLANS[k].label} ₹${PLANS[k].amt}</button>`).join('')}</div>
@@ -3355,7 +3362,7 @@ function settingsBody(){
   const selRow=(ic,t,sub,sel)=>`<label class="srow">${kIcon(ic,30)}<span class="rt"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${sel}</label>`;
   const grp=(t,rows,note)=>`<div class="sglab">${t}</div><div class="sgroup">${rows}</div>${note?`<p class="note">${note}</p>`:''}`;
   const isProOn=prefs.pro||proUntil()>Date.now()||proPending(),nb=badges().filter(x=>x[3]).length;
-  return`<button class="procard" onclick="A.pro()"><span>${kIcon('gemp',44)}</span><div class="rt"><b>${isProOn?'Kharcha Pro — active':'Kharcha Pro · Free vs Pro'}</b><small>${proStatusLine()} · pay by any UPI app</small></div><span class="chev">›</span></button>
+  return`<button class="procard" onclick="A.pro()"><span>${kIcon('gemp',44)}</span><div class="rt"><b>${isProOn?'Kharcha Pro — active':'Kharcha Pro · Free vs Pro'}</b><small>${proStatusLine()}</small>${proDaysHTML()}</div><span class="chev">›</span></button>
   ${grp('General',`
     <div class="srow stheme">${kIcon('palette2',30)}<span class="rt"><b>Theme</b></span><span class="segmini">${[['system','monitor','Auto'],['light','sun','Light'],['dark','moon','Dark']].map(([k,i,l])=>`<button class="${(prefs.theme||'system')===k?'on':''}" onclick="A.setTheme('${k}')">${glyphSVG(i,18)}<span>${l}</span></button>`).join('')}</span></div>
     ${selRow('globe','Language','',`<select class="ssel" onchange="A.setLang(this.value)">${LANGS.map(([k,l])=>`<option value="${k}" ${(prefs.lang||'en')===k?'selected':''}>${l.split(' (')[0]}</option>`).join('')}</select>`)}
