@@ -903,6 +903,7 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 .ncchips{display:flex;flex-wrap:wrap;gap:6px}.ncchip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1px var(--sep);color:var(--text)}
 .ncchip.mine{box-shadow:inset 0 0 0 1.5px var(--brand);color:var(--brand-ink)}.ncchip .gly{width:20px!important;height:20px!important}
 .addwrap .seg.nc-seg{grid-template-columns:1fr 1fr}.addwrap .seg.nc-seg button{font-size:14px}
+#sheet.docsheet{display:flex;flex-direction:column;padding-bottom:0}.docframe{flex:1;width:100%;min-height:70vh;border:0;border-radius:16px;background:var(--bg);margin-top:6px}
 </style>
 </head>
 <body>
@@ -2020,7 +2021,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=60;
+const APP_VER=61;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2521,6 +2522,15 @@ function exportSheet(){const[f,t]=rangeOf(ui.range);
 function coachHomeCardHTML(){if(!S.setup)return'';const P=moneyProfile();if(!P.hasData)return'';const H=healthScore(P),t=coachTips(P)[0];
   return`<button class="card coachmini" onclick="A.coach()"><div class="cm-l"><div class="cm-s" style="--c:${zoneCol(H.score)}"><b>${H.score}</b><small>health</small></div></div><div class="rt"><small>Your money coach</small><b>${esc(t.t)}</b><span>${esc(t.b.split('. ')[0])}.</span></div><span class="schev">›</span></button>`}
 
+
+/* phone back button / swipe-back: close the open sheet first, then go back through tabs — never leave the app by surprise */
+(function(){let skip=false;try{history.replaceState({tab:ui.tab},'')}catch(e){}
+  addEventListener('popstate',e=>{if(skip){skip=false;return}
+    if(document.body.classList.contains('sheet-open')){A.close();return}
+    const t=e.state&&e.state.tab;if(t&&t!==ui.tab){ui.tab=t;render();scrollTo(0,0)}});
+  let open=document.body.classList.contains('sheet-open');
+  new MutationObserver(()=>{const now=document.body.classList.contains('sheet-open');
+    if(open&&!now&&history.state&&history.state.ks){skip=true;history.back()}open=now}).observe(document.body,{attributes:true,attributeFilter:['class']});})();
 /* ---------- rendering ---------- */
 function render(){
   _bc.clear();
@@ -3364,22 +3374,22 @@ function settingsBody(){
     ${row('cal','Last month’s recap','Your month in numbers',"A.recap()")}
     ${row('wand','What’s new','Latest features in Kharcha',"A.whatsNew()")}`)}
   ${grp('About',`
-    ${row('privacy','Privacy policy','',"location.href='privacy.html'")}
-    ${row('filetext','Terms of use','',"location.href='privacy.html#terms'")}
-    ${row('scroll','Data deletion','How to delete your data',"location.href='privacy.html#delete'")}`)}
+    ${row('privacy','Privacy policy','',"A.doc('privacy')")}
+    ${row('filetext','Terms of use','',"A.doc('terms')")}
+    ${row('scroll','Data deletion','How to delete your data',"A.doc('delete')")}`)}
   ${grp('Danger zone',`
     ${row('erase','Erase all data on this phone','Can’t be undone',"A.reset()",'','danger')}
     ${row('userx','Delete my account & all data','Removes cloud backup and login',"A.deleteAccount()",'','danger')}`)}
   <p class="note" style="text-align:center;margin:18px 0 12px">Kharcha · data stays on your phone${cloudUser?' and your Google account':''}</p>`;
 }
-function openSheet(html){const was=document.body.classList.contains('sheet-open');if(html!==undefined){$('#sheet').classList.remove('full');$('#sheet').innerHTML=html}$('#sheet').scrollTop=0;document.body.classList.add('sheet-open');if(!was)sfx('open')}
+function openSheet(html){const was=document.body.classList.contains('sheet-open');if(html!==undefined){$('#sheet').classList.remove('full');$('#sheet').innerHTML=html}$('#sheet').scrollTop=0;document.body.classList.add('sheet-open');if(!was){sfx('open');try{history.pushState({ks:1},'')}catch(e){}}}
 let toastT;
 function toast(msg,kind=''){if(kind)setTimeout(()=>sfx(kind==='danger'?'error':'warn'),260);const t=$('#toast');t.textContent=msg;t.className='show '+kind;clearTimeout(toastT);toastT=setTimeout(()=>t.className=kind,2800)}
 
 /* ---------- actions ---------- */
 const A={
   render,
-  tab(t){if(ui.tab!==t)sfx('toggle');ui.tab=t;ui.ym=ui.ym||curYM();render();scrollTo(0,0)},
+  tab(t){if(ui.tab!==t){sfx('toggle');try{history.pushState({tab:t},'')}catch(e){}}ui.tab=t;ui.ym=ui.ym||curYM();render();scrollTo(0,0)},
   ym(d){const n=shiftYM(ui.ym,d);if(n>curYM())return;ui.ym=n;render()},
   search(v){ui.q=v;$('#txlist').innerHTML=txList()},
   filter(f){ui.f=f;render()},
@@ -3527,6 +3537,8 @@ const A={
   exportSheet:()=>exportSheet(),
   xlsx(){const[f,t]=rangeOf(ui.range);try{shareBlob(`Kharcha-report_${f}_to_${t}.xlsx`,buildXLSX(f,t));sfx('download')}catch(e){console.error(e);toast('Could not create Excel file','danger')}},
   nwSheet:()=>nwSheet(),
+  doc(sec){sfx('select');const T={privacy:'Privacy policy',terms:'Terms of use',delete:'Data deletion'};
+    openSheet(`<div class="shead"><button></button><b>${T[sec]||'Kharcha'}</b><button onclick="A.close()">Done</button></div><iframe class="docframe" src="privacy.html?embed=1#${sec}" title="${T[sec]||'Kharcha'}"></iframe>`);$('#sheet').classList.add('full','docsheet')},
   setNW(id,k,fromCat){const c=S.categories.find(x=>x.id===id);if(!c)return;c.nw=k;sfx('select');save();if(fromCat)return;nwSheet()},
   anTab(k){ui.anTab=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
   coach(){ui.tab='txns';ui.act='an';ui.anTab='coach';render();scrollTo(0,0)},
