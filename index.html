@@ -2071,7 +2071,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=68;
+const APP_VER=69;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2151,7 +2151,7 @@ function prefsSheet(){const cur=prefs.cur||'INR',accs=S.accounts.filter(a=>!a.hi
 const OWNER_UPI='chandushetty333@okicici',OWNER_PN='Track your Bucks';
 const PAY_SERVER=''; // free Cloudflare Worker URL, e.g. https://bucks-pay.yourname.workers.dev — empty = UPI fallback
 window.PAY_SERVER=PAY_SERVER;
-const USE_PLAY_BILLING=false; // set true only for a Google Play build that must use Play Billing
+const USE_PLAY_BILLING=true; // inside the Google Play app, Pro is sold through Play Billing; on the website it stays Razorpay/UPI
 const PLANS={yearly:{amt:399,days:366,label:'Yearly',per:'year'},monthly:{amt:49,days:31,label:'Monthly',per:'month'}};
 const FREE_VS_PRO=[
  ['Unlimited entries, accounts & categories',1,1],['Budgets, daily limit & bills with due alerts',1,1],['Recurring, split, tags, quick entries & voice',1,1],['Pay with any UPI app & log on return',1,1],
@@ -2193,6 +2193,7 @@ function proManageHTML(){const u=proUntil();if(!(u>Date.now()))return'';const le
   return`<div class="card promanage"><div><small>Your Pro</small><b>${left} day${left>1?'s':''} left</b><span>${prefs.proAuto?'Auto-renews on '+fmtD(isoDate(new Date(u))):'Ends on '+fmtD(isoDate(new Date(u)))}</span></div>${prefs.proAuto?`<button class="paybtn" onclick="A.proAutoOff()">Turn off auto-renew</button>`:''}</div>`}
 let _rzpLoad=null;const loadRzp=()=>_rzpLoad||(_rzpLoad=new Promise((res,rej)=>{if(window.Razorpay)return res();const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=res;sc.onerror=()=>{_rzpLoad=null;rej(new Error('Could not load payment page — check your internet'))};document.head.appendChild(sc)}));
 async function proBuy(plan){
+  if(USE_PLAY_BILLING&&await billing())return proSheet();
   if(!cloudUser)return proPaySheet(plan);
   const auto=ui.proAuto!==false;toast('Opening secure checkout…');
   let co;try{co=await Cloud.fn('proCheckout',{plan,autoRenew:auto})}catch(e){console.warn(e);toast('Card & auto-pay checkout is not live yet — paying by UPI instead','warn');return proPaySheet(plan)}
