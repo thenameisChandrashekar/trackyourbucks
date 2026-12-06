@@ -1,56 +1,59 @@
-# Bucks Pro — Razorpay setup (one time, ~30 minutes + KYC wait)
+# Bucks Pro — free payment setup (₹0 a month)
 
-The app and server code are ready. These steps need your own accounts, so only you can do them.
-Never paste your Key **Secret** into the app, GitHub, or a chat — only into Firebase (step 4).
+The app and the payment server are ready. Your only cost is Razorpay's fee **on each payment** (no setup fee, no yearly fee).
+Firebase stays on the **free Spark plan** — no Blaze, no billing card. The server runs on a **free Cloudflare Worker** (100,000 requests a day).
 
-## 1. Create your Razorpay account
-1. Sign up at https://dashboard.razorpay.com/signup with your business/personal details.
-2. Complete **KYC** (PAN, bank account, address). Live payments work after approval (usually 1–3 days).
-3. Meanwhile everything works in **Test mode** for trying it out.
+Never paste your Razorpay Key **Secret** or the Firebase private key into the app, GitHub, or a chat — only into Cloudflare (step 5).
 
-## 2. Create the two plans (for auto-renew)
+## 1. Razorpay account (free)
+1. Sign up at https://dashboard.razorpay.com/signup and complete **KYC** (PAN, bank account, address). Approval usually takes 1–3 days.
+2. While you wait, everything works in **Test mode**.
+
+## 2. Two plans for auto-renew
 Dashboard → **Subscriptions → Plans → Create plan**
-- Monthly: ₹49, billing every 1 month → copy the plan ID (`plan_…`)
-- Yearly: ₹399, billing every 1 year → copy the plan ID
-Turn on **UPI AutoPay** and **Cards** under Subscriptions settings if asked.
+- Monthly: ₹49, every 1 month → copy the plan ID (`plan_…`)
+- Yearly: ₹399, every 1 year → copy the plan ID
+Turn on **UPI AutoPay** and **Cards** for subscriptions if asked.
 
-## 3. Get your API keys
-Dashboard → **Account & Settings → API Keys → Generate key**. You get a **Key ID** (`rzp_test_…` / `rzp_live_…`) and a **Key Secret**.
+## 3. API keys
+Dashboard → **Account & Settings → API Keys → Generate key**. Keep the **Key ID** and **Key Secret** handy.
 
-## 4. Deploy the server (Firebase Cloud Functions)
-Cloud Functions need the Firebase **Blaze** (pay-as-you-go) plan. Track your Bucks' usage stays well inside the free monthly quota, but a billing card is required.
-1. Firebase console → project **kharcha-app-64d56** → Upgrade to **Blaze**. Set a budget alert (e.g. ₹100).
-2. On a computer with Node.js 20:
-   ```
-   npm install -g firebase-tools
-   firebase login
-   git clone https://github.com/thenameisChandrashekar/kharcha && cd kharcha
-   firebase use kharcha-app-64d56
-   cd functions && npm install && cd ..
-   firebase functions:secrets:set RAZORPAY_KEY_ID
-   firebase functions:secrets:set RAZORPAY_KEY_SECRET
-   firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET   (make up a long random password)
-   firebase functions:secrets:set RZP_PLAN_MONTHLY           (plan_… from step 2)
-   firebase functions:secrets:set RZP_PLAN_YEARLY
-   firebase deploy --only functions
-   ```
-3. Copy the URL printed for **razorpayWebhook** (looks like `https://razorpaywebhook-xxxx-el.a.run.app`).
+## 4. Firebase service account (free)
+Firebase console → project **kharcha-app-64d56** → ⚙ **Project settings → Service accounts → Generate new private key**.
+A `.json` file downloads. Keep it private. You need two values from it: `client_email` and `private_key`.
 
-## 5. Add the webhook (for automatic renewals)
+## 5. Cloudflare Worker (free, no command line)
+1. Sign up at https://dash.cloudflare.com/sign-up (Free plan).
+2. **Workers & Pages → Create → Create Worker** → name it `bucks-pay` → **Deploy**.
+3. **Edit code** → delete everything → paste the whole of `worker/worker.js` from this repo → **Deploy**.
+4. Worker → **Settings → Variables and secrets → Add**:
+   | Name | Type | Value |
+   |---|---|---|
+   | FB_PROJECT_ID | Text | kharcha-app-64d56 |
+   | FB_CLIENT_EMAIL | Secret | `client_email` from the JSON |
+   | FB_PRIVATE_KEY | Secret | `private_key` from the JSON (the whole thing, including the BEGIN/END lines) |
+   | RAZORPAY_KEY_ID | Secret | Key ID from step 3 |
+   | RAZORPAY_KEY_SECRET | Secret | Key Secret from step 3 |
+   | RAZORPAY_WEBHOOK_SECRET | Secret | make up a long random password |
+   | RZP_PLAN_MONTHLY | Secret | monthly `plan_…` |
+   | RZP_PLAN_YEARLY | Secret | yearly `plan_…` |
+5. Copy your worker's address, e.g. `https://bucks-pay.yourname.workers.dev`. Opening it should show `{"ok":true,…}`.
+
+## 6. Razorpay webhook (automatic renewals)
 Razorpay Dashboard → **Webhooks → Add new**
-- URL: the razorpayWebhook URL from step 4
+- URL: your worker address + `/webhook` (e.g. `https://bucks-pay.yourname.workers.dev/webhook`)
 - Secret: the same RAZORPAY_WEBHOOK_SECRET
 - Events: `subscription.charged`, `subscription.cancelled`, `subscription.halted`, `subscription.completed`
 
-## 6. Allow the app's domain
-Razorpay Dashboard → **Account & Settings → Website/App details**: add `https://thenameischandrashekar.github.io`.
+Also add `https://thenameischandrashekar.github.io` under **Account & Settings → Website/App details**.
 
-## Done
-- In the app: Profile → Bucks Pro → choose plan → Auto-renew on/off → **Get Pro**.
-- Razorpay's checkout shows every UPI app (GPay, PhonePe, Paytm, BHIM, CRED…), UPI ID, debit and credit cards (Visa, Mastercard, RuPay, Amex*), netbanking and wallets.
-- After paying, Pro turns on instantly and the Profile shows days left / used and the renewal date. Renewals are charged automatically and extend Pro; users can turn auto-renew off anytime.
-- Until step 4 is done, the app automatically falls back to the existing direct-UPI payment.
+## 7. Switch it on
+Send Claude the worker address (it's not a secret). It goes into `PAY_SERVER` in `index.html`; until then the app keeps using direct UPI.
 
-\* International cards need approval from Razorpay. UPI works only for Indian bank accounts.
+## What users get
+- **Pay:** every UPI app, UPI ID, debit/credit cards, netbanking — Pro turns on instantly.
+- **Auto-renew** by UPI AutoPay or card, or **Smart Renew**: a reminder card before Pro ends, one-tap renewal and 3 grace days.
+- **Earn Pro free:** 7/30/100-day logging streaks and finishing a month within budget add Pro days (up to 45 a year).
+- **Invite friends:** inviter gets 30 days, the friend 7 days (up to 12 rewards a year).
 
-**Google Play note:** if you publish Track your Bucks on Google Play, digital subscriptions must use Google Play Billing unless you enrol in Play's *User Choice Billing* programme (available in India).
+**Google Play note:** digital subscriptions in Play-distributed apps must use Google Play Billing unless you enrol in Play's *User Choice Billing* (available in India). **App Store:** Apple requires in-app purchase for digital subscriptions.

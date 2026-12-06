@@ -938,6 +938,13 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 .wm-k{width:.62em;height:1em;margin-left:.005em}.wm-o{width:.6em;height:.6em;margin:0 .005em}.wm.stack{line-height:.92;display:inline-block}
 .bn-wm{font-size:26px!important}.bn-wm .wm{display:inline-block}.bn-text h1.bn-wm::after{display:none}
 .intro-brand .wm{font-size:16px}.intro-wm{font-size:44px;margin-top:26px;color:#fff}.intro h1{margin-top:22px!important;font-size:clamp(26px,7.5vw,34px)!important}
+
+.earn{padding:6px 14px 12px}.earnrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep)}.earnrow .ee{font-size:22px;width:30px;text-align:center}
+.earnrow .rt{flex:1;min-width:0}.earnrow .rt b{display:block;font-size:14px;font-weight:600;margin-bottom:5px}.earnrow .prodays{margin:0}.earnrow .ed{font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap}
+.earnrow.done .ed{color:var(--z-safe)}.earnrow .prodays{background:color-mix(in srgb,var(--text) 12%,transparent)}.earnrow .prodays i{background:var(--text)}.earnrow.done .prodays i{background:var(--z-safe)}.earn>small{display:block;margin-top:8px}
+.invite{margin-top:10px}.invh{display:flex;gap:10px;align-items:flex-start}.invh>span{font-size:28px}.invh b{display:block}.invh small{color:var(--sub);font-size:13px}
+.refcode{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;border:1.5px dashed var(--sub);cursor:pointer}.refcode b{font-size:20px;letter-spacing:.12em}.refcode span{font-size:13px;color:var(--sub);font-weight:600}
+.renew{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 14px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--text)}.renew .rt{flex:1;min-width:0}.renew .rt b{display:block;font-size:14.5px}.renew .rt small{color:var(--sub);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1313,13 +1320,16 @@ const TRIAL_DAYS=14;
 const PRO_FEATURES=[['family','Family sharing','Budget together with your household'],['cloud','Cloud backup & sync','Restore everything on a new phone'],['chart','Analytics & PDF reports','Any date range, download & share'],['bell','Bill reminders','Calendar alerts before due dates'],['sparkle','Custom icons & emoji','Personalise every category'],['lock','Savings lock','Lock savings so you can’t overspend']];
 const isAndroid=()=>/Android/i.test(navigator.userAgent);
 const trialLeft=()=>Math.max(0,Math.ceil((S.trialStart+TRIAL_DAYS*864e5-Date.now())/864e5));
-const isPro=()=>!!prefs.pro||trialLeft()>0||(+prefs.proUntil||0)>Date.now()||(+prefs.proPending||0)>Date.now();
+const GRACE_DAYS=3;
+const earnedUntil=()=>+prefs.earnedUntil||0;
+const inGrace=()=>{const u=+prefs.proUntil||0;return u&&u<=Date.now()&&u+GRACE_DAYS*864e5>Date.now()};
+const isPro=()=>!!prefs.pro||trialLeft()>0||(+prefs.proUntil||0)>Date.now()||(+prefs.proPending||0)>Date.now()||earnedUntil()>Date.now()||inGrace();
 let _dgs=null;
 async function billing(){if(_dgs)return _dgs;if(!('getDigitalGoodsService' in window))return null;try{_dgs=await window.getDigitalGoodsService('https://play.google.com/billing');return _dgs}catch(e){return null}}
 async function refreshPro(){const s=await billing();if(!s)return;try{const p=await s.listPurchases();const on=p.some(x=>Object.values(PRO_SKUS).includes(x.itemId));if(on!==!!prefs.pro){prefs.pro=on;savePrefs();render()}}catch(e){}}
 async function storePrices(){const s=await billing();if(!s)return null;try{const d=await s.getDetails(Object.values(PRO_SKUS));const o={};d.forEach(x=>{o[x.itemId]=new Intl.NumberFormat('en-IN',{style:'currency',currency:x.price.currency,maximumFractionDigits:0}).format(+x.price.value)});return o}catch(e){return null}}
 function needPro(feature,soft){if(isPro())return true;if(soft){toast(`💎 ${feature} is part of Bucks Pro — see Profile → Bucks Pro`,'warn');return false}proSheet(feature);return false}
-function proBadge(){return isPro()?(prefs.pro||(+prefs.proUntil||0)>Date.now()||(+prefs.proPending||0)>Date.now()?'<span class="probadge">PRO</span>':`<span class="probadge trial">TRIAL · ${trialLeft()}d</span>`):''}
+function proBadge(){return isPro()?(prefs.pro||(+prefs.proUntil||0)>Date.now()||(+prefs.proPending||0)>Date.now()||earnedUntil()>Date.now()||inGrace()?'<span class="probadge">PRO</span>':`<span class="probadge trial">TRIAL · ${trialLeft()}d</span>`):''}
 async function playProSheet(feature){
   const inApp=!!(await billing()),prices=inApp?await storePrices():null,sel=ui.proPlan||'yearly';
   const price=k=>prices&&prices[PRO_SKUS[k]]?prices[PRO_SKUS[k]]+(k==='yearly'?' / year':' / month'):PRO_PRICE[k];
@@ -1693,21 +1703,27 @@ function save(){S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringi
 let syncT=null,cloudState='off',cloudUser=null;
 const cloudReady=()=>!!(window.Cloud&&window.FIREBASE_CONFIG);
 function cloudData(){const d={...S};delete d.lock;return d}
+/* backups are gzip-compressed (about 5x smaller): 'z1:' + base64. Old plain-JSON backups still load. */
+async function zpack(str){if(!window.CompressionStream)return str;const buf=new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let b='';for(let i=0;i<buf.length;i+=0x8000)b+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));return'z1:'+btoa(b)}
+async function zunpack(str){if(typeof str!=='string'||!str.startsWith('z1:'))return str;if(!window.DecompressionStream)throw new Error('Update your phone’s software to read this backup');
+  const bin=Uint8Array.from(atob(str.slice(3)),c=>c.charCodeAt(0));return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
 function storeLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function schedulePush(){if(!cloudReady()||!cloudUser)return;if(!isPro())return;try{famPublishSoon()}catch(e){}clearTimeout(syncT);syncT=setTimeout(pushNow,1200)}
+function schedulePush(){if(!cloudReady()||!cloudUser)return;if(!isPro())return;try{famPublishSoon()}catch(e){}clearTimeout(syncT);syncT=setTimeout(pushNow,8000)}
 async function pushNow(){
   if(!cloudReady()||!cloudUser||!isPro())return;
-  try{cloudState='syncing';const json=JSON.stringify(cloudData());
+  clearTimeout(syncT);try{cloudState='syncing';const json=await zpack(JSON.stringify(cloudData()));
     if(json.length>900000)toast('Backup is getting large — export a backup and tell Claude to split it','warn');
-    await Cloud.push(json,S.updatedAt||Date.now());S.syncedAt=Date.now();storeLocal();cloudState='synced'}
+    await Cloud.push(json,S.updatedAt||Date.now());prefs.lastPull=Date.now();savePrefs();S.syncedAt=Date.now();storeLocal();cloudState='synced'}
   catch(e){cloudState='error';console.warn(e)}
 }
 function adopt(remote){const lock=S.lock;S=remote;if(lock)S.lock=lock;S.syncedAt=Date.now();storeLocal();ui.tab='home';ui.ym=curYM();A.close();render()}
 async function syncWithCloud(interactive){
   if(!cloudReady()||!cloudUser)return;
   try{
-    cloudState='syncing';const r=await Cloud.pull();
-    const remote=r&&r.data?JSON.parse(r.data):null;
+    if(!interactive&&S.setup&&!((S.updatedAt||0)>(S.syncedAt||0))&&Date.now()-(+prefs.lastPull||0)<30*6e4){cloudState='synced';return}
+    cloudState='syncing';const r=await Cloud.pull();prefs.lastPull=Date.now();savePrefs();
+    const remote=r&&r.data?JSON.parse(await zunpack(r.data)):null;
     if(!remote||!Array.isArray(remote.categories)){if(S.setup)await pushNow();else cloudState='synced';return}
     const rU=remote.updatedAt||0,lU=S.updatedAt||0,unsynced=lU>(S.syncedAt||0);
     if(!S.setup){adopt(remote);toast(`Welcome back! Restored ${remote.txns.length} entries`);cloudState='synced';return}
@@ -2055,7 +2071,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=67;
+const APP_VER=68;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2097,7 +2113,7 @@ function recapSheet(ym){const st=stats(ym);if(!st.spent&&!st.income)return false
   ${top.length?`<div class="lab" style="margin-top:14px">Top categories</div><div class="list">${top.map(([id,v],i)=>`<div class="row">${catIco(cat(id),36)}<span class="rt"><b>${i+1}. ${esc(cat(id).name)}</b><small>${Math.round(v/st.spent*100)}% of spending</small></span><span class="amt">${inr(v)}</span></div>`).join('')}</div>`:''}
   ${big?`<p class="note">Biggest payment: ${inr(big.amount)} · ${esc(big.note||cat(big.catId).name)} on ${fmtD(big.date)}</p>`:''}
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1;margin:0" onclick="A.close();A.tab('budget')">Plan ${ymLabel(shiftYM(ym,1)).split(' ')[0]}</button><button class="btn ghost" style="flex:1;margin:0" onclick="A.shareRecap('${ym}')">${ico('chat')} Share</button></div>`);return true}
-const WHATS_NEW=[['🔧','Category icons fixed','Every category icon now shows when you choose a category, including on iPhone'],['💸','Meet Track your Bucks','Kharcha has a new name and logo — same app, same data'],['◐','Black & white','A clean black-and-white look in light and dark mode'],['🧭','Tidier app','Home has quick actions and folds paid bills; Budget and Accounts are split into clear tabs'],['🗂','Easier categories','Choose from 150+ ready-made categories right in the picker, with suggestions as you type a new one'],['🧾','Whole-month budget','Home now shows your total budget — monthly bills plus daily spending — and every category is a Need, Want or Savings you can change'],['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
+const WHATS_NEW=[['🎁','Earn Pro free','Keep streaks, stay within budget or invite friends to get free Pro days. Plus one-tap renewal with 3 grace days'],['⚡','Faster, lighter backup','Backups are 5× smaller and download only when something changed'],['🔧','Category icons fixed','Every category icon now shows when you choose a category, including on iPhone'],['💸','Meet Track your Bucks','Kharcha has a new name and logo — same app, same data'],['◐','Black & white','A clean black-and-white look in light and dark mode'],['🧭','Tidier app','Home has quick actions and folds paid bills; Budget and Accounts are split into clear tabs'],['🗂','Easier categories','Choose from 150+ ready-made categories right in the picker, with suggestions as you type a new one'],['🧾','Whole-month budget','Home now shows your total budget — monthly bills plus daily spending — and every category is a Need, Want or Savings you can change'],['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
 function whatsNewSheet(){openSheet(`<div class="grab"></div><div class="shead"><button></button><b>What’s new</b><button onclick="A.close()">Done</button></div>
   <div class="list">${WHATS_NEW.map(([e,t,d])=>`<div class="row"><span class="ic" style="font-size:24px">${e}</span><span class="rt"><b>${t}</b><small>${d}</small></span></div>`).join('')}</div>
   <button class="btn" style="margin-top:14px" onclick="A.close()">Let’s go</button>`)}
@@ -2133,6 +2149,8 @@ function prefsSheet(){const cur=prefs.cur||'INR',accs=S.accounts.filter(a=>!a.hi
 
 /* ---------- Bucks Pro via direct UPI (paid straight to the owner's bank) ---------- */
 const OWNER_UPI='chandushetty333@okicici',OWNER_PN='Track your Bucks';
+const PAY_SERVER=''; // free Cloudflare Worker URL, e.g. https://bucks-pay.yourname.workers.dev — empty = UPI fallback
+window.PAY_SERVER=PAY_SERVER;
 const USE_PLAY_BILLING=false; // set true only for a Google Play build that must use Play Billing
 const PLANS={yearly:{amt:399,days:366,label:'Yearly',per:'year'},monthly:{amt:49,days:31,label:'Monthly',per:'month'}};
 const FREE_VS_PRO=[
@@ -2166,6 +2184,7 @@ async function proSheet(feature){
   <div class="card fvp"><table><tr><th></th><th>Free</th><th>Pro</th></tr>${FREE_VS_PRO.map(([t,f,p])=>`<tr><td>${t}</td><td>${f===1?'✓':f===0?'<span class="sub">—</span>':f}</td><td>${p===1?'<b class="pos">✓</b>':'<b class="pos">'+p+'</b>'}</td></tr>`).join('')}</table></div>
   <div class="plans" style="margin-top:12px">${['yearly','monthly'].map(k=>`<button class="plan ${sel===k?'on':''}" onclick="ui.proPlan='${k}';proSheet(${feature?`'${esc(feature)}'`:''})"><b>${PLANS[k].label}</b><span>₹${PLANS[k].amt} / ${PLANS[k].per}</span>${k==='yearly'?'<i>Save 32%</i>':''}</button>`).join('')}</div>
   ${proManageHTML()}
+  ${earnHTML()}
   <label class="autorow"><span class="rt"><b>Auto-renew</b><small>${ui.proAuto===false?'Pay once — Pro ends after '+(PLANS[sel].days>40?'a year':'a month'):'Renews every '+PLANS[sel].per+' via UPI AutoPay or card. Turn off anytime.'}</small></span><span class="sw-t ${ui.proAuto===false?'':'on'}" onclick="ui.proAuto=ui.proAuto===false;proSheet(${feature?`'${esc(feature)}'`:''})"><i></i></span></label>
   <button class="btn" style="margin-top:12px" onclick="A.proBuy('${sel}')">${on?'Extend':'Get Pro'} — pay ₹${PLANS[sel].amt}</button>
   <div class="paymeth">${['UPI','GPay','PhonePe','Paytm','BHIM','Debit card','Credit card','Netbanking'].map(x=>`<span>${x}</span>`).join('')}</div>
@@ -2260,8 +2279,8 @@ function applyProStatus(r,silent){let ch=false;if(r.ent&&'autoRenew' in r.ent&&p
     if(r.req.status==='rejected'&&(prefs.proPending||!inbox.some(n=>n.key==='rej-'+(r.req.decidedAt||r.req.utr)))){if(prefs.proPending){delete prefs.proPending;ch=true}
       notify('pay','Payment couldn’t be verified',`We couldn’t find UPI reference ${r.req.utr||''} for ₹${r.req.amount||''} in our account. Check the 12-digit UTR in your UPI app and submit again.${r.req.reason?' Note: '+r.req.reason:''}`,{act:'pro',key:'rej-'+(r.req.decidedAt||r.req.utr),system:true})}}
   if(ch){savePrefs();render()}if(!silent)toast(proStatusLine());return ch}
-function lifecycleNotifs(){const u=proUntil(),d=u?Math.ceil((u-Date.now())/864e5):0;
-  if(u>Date.now()&&d<=7)notify('pay',`Bucks Pro ends in ${d} day${d>1?'s':''}`,'Renew by UPI to keep cloud backup, reports and family sharing.',{act:'pro',key:'exp-'+u+'-'+(d<=1?1:7)});
+function lifecycleNotifs(){try{earnCheck()}catch(e){console.warn(e)}if(prefs.refPending&&cloudUser)refClaim(prefs.refPending);const u=proUntil(),d=u?Math.ceil((u-Date.now())/864e5):0;
+  if(u>Date.now()&&d<=7)notify('pay',`Bucks Pro ends in ${d} day${d>1?'s':''}`,(prefs.proAuto?'It renews automatically — nothing to do.':'Renew in one tap to keep cloud backup, reports and family sharing. You also get '+GRACE_DAYS+' grace days.'),{act:'pro',key:'exp-'+u+'-'+(d<=1?1:7)});
   if(u&&u<Date.now()&&u>Date.now()-30*864e5)notify('pay','Bucks Pro has ended','Your data is safe. Renew anytime to switch Pro features back on.',{act:'pro',key:'ended-'+u});
   const t=trialLeft();if(!u&&!prefs.pro&&t>0&&t<=3)notify('pay',`Free trial ends in ${t} day${t>1?'s':''}`,'Get Pro for ₹49/month or ₹399/year by UPI.',{act:'pro',key:'trial-'+t});
   const seen=new Set(prefs.badgesSeen||[]),now=badges().filter(b=>b[3]).map(b=>b[1]);const fresh=now.filter(b=>!seen.has(b));
@@ -2592,6 +2611,33 @@ const toolGroup=(t,rows)=>`<div class="sglab">${t}</div><div class="sgroup">${ro
 const WM_K=`<svg class="wm-k" viewBox="0 -100 62 100" aria-hidden="true"><rect x="2" y="-100" width="15" height="100" fill="currentColor"/><path d="M14 -24L50 -58M27 -34L56 0" stroke="currentColor" stroke-width="15"/><path d="M34 -64h24v24" fill="none" stroke="currentColor" stroke-width="12"/></svg>`;
 const WM_O=`<svg class="wm-o" viewBox="0 -60 60 60" aria-hidden="true"><mask id="wmcut"><rect x="0" y="-60" width="60" height="60" fill="#fff"/><path d="M18 -45h24M18 -35h24M18 -45h8a11 11 0 0 1 0 22h-8l18 15" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></mask><circle cx="30" cy="-30" r="28" fill="currentColor" mask="url(#wmcut)"/></svg>`;
 const brandWord=(stack)=>`<span class="wm ${stack?'stack':''}" aria-label="Track your Bucks">trac${WM_K}${stack?'<br>':' '}y${WM_O}ur${stack?'<br>':' '}bucks</span>`;
+
+window.inboxSince=()=>inbox.reduce((m,n)=>n.key&&String(n.key).startsWith('srv-')?Math.max(m,+n.at||0):m,0);
+window.pushSeen=tok=>{const ok=prefs.pushTok===tok&&Date.now()-(+prefs.pushAt||0)<7*864e5;if(!ok){prefs.pushAt=Date.now();savePrefs()}return ok};
+/* ---------- Earn Pro free: habits and invites add Pro days, no money needed ---------- */
+const EARN_CAP=45; // most habit days you can earn in any 12 months
+function earnList(){const b=bestStreak(),lm=shiftYM(curYM(),-1),st=stats(lm),inB=st.budget&&st.spent&&st.spent<=st.budget;
+  return[['streak7','🔥','Log 7 days in a row',3,Math.min(b,7)/7],['streak30','🏅','Log 30 days in a row',10,Math.min(b,30)/30],['streak100','💯','Log 100 days in a row',20,Math.min(b,100)/100],
+    ['bud-'+lm,'🏆',`Finish ${ymLabel(lm).split(' ')[0]} within budget`,5,inB?1:0]]}
+function earnCheck(){const got=prefs.earned||(prefs.earned={}),yr=Date.now()-365*864e5;let used=Object.values(got).filter(x=>x.at>yr).reduce((a,x)=>a+x.days,0),add=0,names=[];
+  for(const[k,e,t,d,pr]of earnList()){if(got[k]||pr<1)continue;const can=Math.min(d,EARN_CAP-used);if(can<=0)break;got[k]={at:Date.now(),days:can};used+=can;add+=can;names.push(t)}
+  if(!add)return;const base=Math.max(Date.now(),earnedUntil(),+prefs.proUntil||0,S.trialStart+TRIAL_DAYS*864e5);prefs.earnedUntil=base+add*864e5;savePrefs();
+  notify('pay',`You earned ${add} day${add>1?'s':''} of Pro 🎁`,`${names.join(' · ')}. Pro is on till ${fmtD(isoDate(new Date(prefs.earnedUntil)))}.`,{act:'pro',key:'earn-'+Object.keys(got).length,system:true});setTimeout(()=>toast(`🎁 +${add} days of Pro earned`),2600)}
+function earnHTML(){const got=prefs.earned||{},yr=Date.now()-365*864e5,used=Object.values(got).filter(x=>x.at>yr).reduce((a,x)=>a+x.days,0);
+  return`<div class="lab" style="margin-top:16px">Earn Pro free</div><div class="card earn">${earnList().map(([k,e,t,d,pr])=>`<div class="earnrow ${got[k]?'done':''}"><span class="ee">${e}</span><span class="rt"><b>${t}</b><span class="prodays"><i style="width:${Math.round(Math.min(1,pr)*100)}%"></i></span></span><span class="ed">${got[k]?'✓ +'+got[k].days+'d':'+'+d+' days'}</span></div>`).join('')}
+  <small class="sub">Habit rewards: up to ${EARN_CAP} days a year · ${Math.max(0,EARN_CAP-used)} left this year${earnedUntil()>Date.now()?' · earned Pro till '+fmtD(isoDate(new Date(earnedUntil()))):''}</small></div>${inviteHTML()}`}
+function inviteHTML(){if(!PAY_SERVER)return'';
+  return`<div class="card invite"><div class="invh"><span>🤝</span><div><b>Invite friends, get a month free</b><small>You get <b>30 days</b> of Pro, your friend gets <b>7 days</b>, when they sign in with your code.</small></div></div>
+  ${prefs.refCode?`<div class="refcode" onclick="A.copy('${prefs.refCode}')"><b>${prefs.refCode}</b><span>Copy</span></div><button class="btn" style="margin-top:8px" onclick="A.refShare()">${ico('chat')} Share invite link</button>${prefs.refCount?`<p class="note" style="margin:6px 0 0">${prefs.refCount} friend${prefs.refCount>1?'s':''} joined with your code</p>`:''}`
+   :`<button class="btn" style="margin-top:8px" onclick="A.refGet()">Get my invite code</button>`}
+  ${prefs.refUsed?'':`<button class="addacc" style="margin-top:8px" onclick="A.refEnter()">Have a friend’s code? Enter it</button>`}</div>`}
+async function refClaim(code,interactive){if(!code||prefs.refUsed)return;if(!cloudUser||!PAY_SERVER){prefs.refPending=code;savePrefs();if(interactive)toast('Sign in with Google to use the invite','warn');return}
+  try{const r=await Cloud.fn('referClaim',{code});prefs.refUsed=code;delete prefs.refPending;savePrefs();toast(`🎁 ${r.days} days of Pro added — welcome!`);setTimeout(()=>proSync(true),1500)}
+  catch(e){const m=(e&&e.message)||'';if(/already|own|new members|not found/i.test(m)){prefs.refUsed=prefs.refUsed||'x';delete prefs.refPending;savePrefs()}if(interactive||/not found|own/i.test(m))toast(m||'Couldn’t use that code','warn')}}
+/* Smart Renew: a gentle card before Pro ends, one tap to renew */
+function renewCardHTML(){const u=+prefs.proUntil||0;if(!u||prefs.proAuto||prefs.pro)return'';const d=Math.ceil((u-Date.now())/864e5);
+  if(d>5||d<-GRACE_DAYS)return'';const pl=(prefs.proReq&&prefs.proReq.plan)||'yearly';
+  return`<div class="renew">${kIcon('gift',34)}<div class="rt"><b>${d>0?`Pro ends in ${d} day${d>1?'s':''}`:'Pro ended — '+Math.max(1,GRACE_DAYS+d)+' grace day'+(GRACE_DAYS+d>1?'s':'')+' left'}</b><small>Renew in one tap to keep backup, reports and family</small></div><button class="addtag" onclick="A.proBuy('${pl}')">Renew ₹${PLANS[pl].amt}</button></div>`}
 /* ---------- rendering ---------- */
 function render(){
   _bc.clear();
@@ -2657,7 +2703,7 @@ function vHome(){
   ${S.family?`<button class="anlink" onclick="A.family()">${kIcon('family',34)}<div class="rt"><b>${esc(S.family.name||'Family')}</b><small>${famCache&&famCache.members?'Together this month: '+inr(famCache.members.reduce((a,m)=>a+((m.months&&m.months[curYM()]&&m.months[curYM()].spent)||0),0)):'See everyone’s spending this month'}</small></div><span class="sub">›</span></button>`:''}
   <h2>Recent <button onclick="A.tab('txns')">See all</button></h2>
   <div class="list">${recent.length?recent.map(txRow).join(''):`<div class="empty">No transactions yet.<br>Tap <b style="color:var(--accent)">+</b> right after you pay.</div>`}</div>
-  ${isCur?streakHTML()+installCardHTML():''}`;
+  ${isCur?renewCardHTML()+streakHTML()+installCardHTML():''}`;
 }
 
 function billsSection(ym,st){
@@ -3748,6 +3794,10 @@ const A={
     if(acc0){acc0.opening=Math.round(((+acc0.opening||0)+(before-balance(acc0)))*100)/100}
     save();A.close();render();sfx('save');toast(`Imported ${n} transactions${skip?` · ${skip} duplicates skipped`:''}`)},
   pro:()=>proSheet(),
+  async refGet(){if(!cloudUser)return A.signIn();try{toast('Getting your code…');const r=await Cloud.fn('referCode');prefs.refCode=r.code;prefs.refCount=r.count||0;savePrefs();proSheet()}catch(e){toast('Couldn’t get a code right now','warn')}},
+  refShare(){const url=location.origin+location.pathname+'?ref='+prefs.refCode,txt=`I track every rupee with Track your Bucks. Use my code ${prefs.refCode} and get 7 days of Pro free: ${url}`;
+    if(navigator.share)navigator.share({title:'Track your Bucks',text:txt}).catch(()=>{});else A.copy(txt)},
+  refEnter(){const c=prompt('Enter your friend’s invite code');if(c)refClaim(c.trim().toUpperCase(),true)},
   async buyPro(plan){const s=await billing();if(!s)return toast('Open the Track your Bucks app from Google Play to subscribe','warn');
     try{const req=new PaymentRequest([{supportedMethods:'https://play.google.com/billing',data:{sku:PRO_SKUS[plan]}}],{total:{label:'Bucks Pro',amount:{currency:'INR',value:'0'}}});
       const r=await req.show();await r.complete('success');prefs.pro=true;savePrefs();sfx('unlock');toast('Welcome to Bucks Pro 💚');A.close();render();setTimeout(refreshPro,3000)}
@@ -4059,13 +4109,14 @@ function handleSMS(text){
 /* open quick-add from a Shortcut link: ?add=1  (optional &amount=250) */
 function handleURL(){
   const p=new URLSearchParams(location.search);
+  if(p.has('ref')){const c=String(p.get('ref')).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);if(c&&!prefs.refUsed){prefs.refPending=c;savePrefs();setTimeout(()=>toast('🎁 Invite saved — sign in with Google to get 7 days of Pro'),1800)}}
   if(p.has('pay')&&S.setup){A.paySheet()}
   else if(p.has('sms')&&S.setup)handleSMS(p.get('sms'));
   else if(p.has('inbox')&&S.setup){const a=p.get('act');setTimeout(()=>{if(a&&NACT[a])NACT[a]();else A.inbox()},500)}
   else if(p.has('an')&&S.setup){setTimeout(()=>A.analytics(),300)}
   else if(p.has('family')&&S.setup){const c=p.get('family');setTimeout(()=>A.family(c),1500)}
   else if(p.has('add')&&S.setup){const amt=(p.get('amount')||'').replace(/[^\d.]/g,'');A.add(amt?{amt}:{})}
-  if(p.has('add')||p.has('sms')||p.has('pay')||p.has('source')||p.has('family')||p.has('an')||p.has('inbox'))history.replaceState(null,'',location.pathname);
+  if(p.has('add')||p.has('sms')||p.has('pay')||p.has('source')||p.has('family')||p.has('an')||p.has('inbox')||p.has('ref'))history.replaceState(null,'',location.pathname);
 }
 refreshPro();
 {const n=runRecurring();if(n){setTimeout(()=>toast(`🔁 Added ${n} recurring entr${n>1?'ies':'y'}`),900);setTimeout(()=>notify('auto',`${n} recurring entr${n>1?'ies':'y'} added`,'Added automatically on their dates',{act:'txns'}),50)}}
@@ -4084,7 +4135,7 @@ document.addEventListener('keydown',e=>{if(locked||e.metaKey||e.ctrlKey||e.altKe
   const k=e.key.toLowerCase();if(k==='n'||k==='e'){e.preventDefault();A.add()}else if(k==='i'){e.preventDefault();A.add({type:'income'})}else if(k==='t'){e.preventDefault();A.add({type:'transfer'})}
   else if(k==='1')A.tab('home');else if(k==='2')A.tab('txns');else if(k==='3')A.tab('budget');else if(k==='4')A.tab('accounts');else if(k==='h')A.togglePrivacy()});
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){hiddenAt=Date.now();if(lockOn())document.body.classList.add('shield');return}
+  if(document.hidden){hiddenAt=Date.now();if(syncT&&cloudUser)pushNow();if(lockOn())document.body.classList.add('shield');return}
   setTimeout(()=>document.body.classList.remove('shield'),60);
   if(window._proPay&&window._proPay.opened&&Date.now()-window._proPay.at>2500&&!locked){const pl=window._proPay.plan;window._proPay=null;setTimeout(()=>proUTRSheet(pl),400);return}
   if(window._payFlow&&Date.now()-window._payFlow.at>1500&&!locked){setTimeout(resumePay,350);return}
@@ -4110,11 +4161,11 @@ if (window.FIREBASE_CONFIG) try {
   const V = '10.12.2', base = `https://www.gstatic.com/firebasejs/${V}/`;
   const { initializeApp } = await import(base + 'firebase-app.js');
   const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import(base + 'firebase-auth.js');
-  const { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, orderBy, limit } = await import(base + 'firebase-firestore.js');
+  const { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, orderBy, limit, where } = await import(base + 'firebase-firestore.js');
   const app = initializeApp(window.FIREBASE_CONFIG);
   const auth = getAuth(app), db = getFirestore(app);
   const ref = () => doc(db, 'users', auth.currentUser.uid);
-  let _fns=null;const fnCall=async(name,data)=>{if(!_fns){const m=await import(base+'firebase-functions.js');_fns={m,f:m.getFunctions(app,'asia-south1')}}return(await _fns.m.httpsCallable(_fns.f,name)(data||{})).data};
+  let _fns=null;const fnCall=async(name,data)=>{if(window.PAY_SERVER){const t=await auth.currentUser.getIdToken();const r=await fetch(window.PAY_SERVER.replace(/\/$/,'')+'/fn/'+name,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({data:data||{}})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||'Server error '+r.status);return j.result}if(!_fns){const m=await import(base+'firebase-functions.js');_fns={m,f:m.getFunctions(app,'asia-south1')}}return(await _fns.m.httpsCallable(_fns.f,name)(data||{})).data};
   window.Cloud = {
     fn: fnCall,
     async signIn() {
@@ -4137,9 +4188,10 @@ if (window.FIREBASE_CONFIG) try {
       const fire = () => onPro({ ent, req });
       window._unsubs = [onSnapshot(doc(db, 'entitlements', u), d => { ent = d.exists() ? d.data() : null; fire() }, () => {}),
         onSnapshot(doc(db, 'proRequests', u), d => { req = d.exists() ? d.data() : null; fire() }, () => {}),
-        onSnapshot(query(collection(db, 'inbox', u, 'items'), orderBy('at', 'desc'), limit(30)), qs => onInbox(qs.docs.map(x => ({ id: x.id, ...x.data() }))), () => {})]; },
+        onSnapshot(query(collection(db, 'inbox', u, 'items'), where('at', '>', +(window.inboxSince && window.inboxSince()) || 0), orderBy('at', 'desc'), limit(20)), qs => onInbox(qs.docs.map(x => ({ id: x.id, ...x.data() }))), () => {})]; },
     async pushRegister(vapidKey, reg) { const m = await import(base + 'firebase-messaging.js'); if (!(await m.isSupported())) return null;
       const tok = await m.getToken(m.getMessaging(app), { vapidKey, serviceWorkerRegistration: reg }); if (!tok) return null;
+      if (window.pushSeen && window.pushSeen(tok)) return tok;
       await setDoc(doc(db, 'pushTokens', auth.currentUser.uid), { tokens: { [tok]: Date.now() }, email: auth.currentUser.email || '', ua: navigator.userAgent.slice(0, 120) }, { merge: true }); return tok; },
     async proStatus() { const u = auth.currentUser.uid; const [e, r] = await Promise.all([getDoc(doc(db, 'entitlements', u)), getDoc(doc(db, 'proRequests', u))]);
       return { ent: e.exists() ? e.data() : null, req: r.exists() ? r.data() : null }; },
