@@ -919,7 +919,11 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 #sheet.full{touch-action:auto}#sheet .pklist,#sheet .list,#sheet .sgroup{touch-action:pan-y}
 #sheet .nwseg button{touch-action:manipulation}
 .prodays{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.2);margin:8px 0 4px;overflow:hidden}.prodays i{display:block;height:100%;border-radius:99px;background:#fff}
-.procard .prodl{display:block;font-size:12px}.procard .prodl b{color:#fff}
+.procard .prodl{display:block;font-size:12px}.procard .prodl b{color:#fff;display:inline;font-size:inherit;margin:0}
+
+.autorow{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-b)}.autorow .rt{flex:1}.autorow b{display:block;font-size:15px}.autorow small{display:block;color:var(--sub);font-size:12.5px;line-height:1.35}
+.paymeth{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}.paymeth span{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--chip);color:var(--sub)}
+.promanage{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.promanage small{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}.promanage b{display:block;font-size:20px}.promanage span{font-size:12.5px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -2037,7 +2041,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=63;
+const APP_VER=64;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2129,7 +2133,7 @@ const proPending=()=>(+prefs.proPending||0)>Date.now();
 function proDaysHTML(){const u=proUntil(),now=Date.now();let tot,left;
   if(u>now){const pl=PLANS[(prefs.proReq&&prefs.proReq.plan)||'yearly']||PLANS.yearly;tot=pl.days;left=Math.ceil((u-now)/864e5);tot=Math.max(tot,left)}
   else if(!prefs.pro&&typeof trialLeft==='function'&&trialLeft()>0){tot=TRIAL_DAYS;left=trialLeft()}else return'';
-  const used=Math.max(0,tot-left);return`<span class="prodays"><i style="width:${Math.min(100,used/tot*100)}%"></i></span><small class="prodl"><b>${left} day${left>1?'s':''} left</b> · ${used} used of ${tot}${u>now?' · ends '+fmtD(isoDate(new Date(u))):' · free trial'}</small>`}
+  const used=Math.max(0,tot-left);return`<span class="prodays"><i style="width:${Math.min(100,used/tot*100)}%"></i></span><small class="prodl"><b>${left} day${left>1?'s':''} left</b> · ${used} used of ${tot}${u>now?(prefs.proAuto?' · auto-renews ':' · ends ')+fmtD(isoDate(new Date(u))):' · free trial'}</small>`}
 function proStatusLine(){if(proUntil()>Date.now())return`Pro active till ${fmtD(isoDate(new Date(proUntil())))}`;if(proPending())return'Payment received — verifying (Pro is on meanwhile)';if(prefs.pro)return'Pro active (Google Play)';
   return trialLeft()?`Free trial · ${trialLeft()} day${trialLeft()>1?'s':''} left`:'Free plan'}
 function upiProLink(plan,app){const p=PLANS[plan],q=`pa=${OWNER_UPI}&pn=${encodeURIComponent(OWNER_PN)}&am=${p.amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Kharcha Pro ${p.label} ${proRef()}`)}`;
@@ -2147,9 +2151,26 @@ async function proSheet(feature){
     <h2 style="justify-content:center;margin:6px 0 2px">${feature?esc(feature)+' is a Pro feature':'Free vs Pro'}</h2><div class="sub">${proStatusLine()}</div></div>
   <div class="card fvp"><table><tr><th></th><th>Free</th><th>Pro</th></tr>${FREE_VS_PRO.map(([t,f,p])=>`<tr><td>${t}</td><td>${f===1?'✓':f===0?'<span class="sub">—</span>':f}</td><td>${p===1?'<b class="pos">✓</b>':'<b class="pos">'+p+'</b>'}</td></tr>`).join('')}</table></div>
   <div class="plans" style="margin-top:12px">${['yearly','monthly'].map(k=>`<button class="plan ${sel===k?'on':''}" onclick="ui.proPlan='${k}';proSheet(${feature?`'${esc(feature)}'`:''})"><b>${PLANS[k].label}</b><span>₹${PLANS[k].amt} / ${PLANS[k].per}</span>${k==='yearly'?'<i>Save 32%</i>':''}</button>`).join('')}</div>
-  <button class="btn" style="margin-top:12px" onclick="A.proPay('${sel}')">${on?'Extend':'Get Pro'} — pay ₹${PLANS[sel].amt} by UPI</button>
-  <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1;margin:0" onclick="A.proUTR('${sel}')">I’ve already paid</button><button class="btn ghost" style="flex:1;margin:0" onclick="A.proCheck()">Check my Pro</button></div>
-  <p class="note" style="text-align:center">One-time payment for ${PLANS[sel].days>40?'a year':'a month'} — no auto-renewal. Pay with GPay, PhonePe, Paytm, CRED, MobiKwik, BHIM or any UPI ID. Paid directly to Kharcha’s bank account.</p>`)}
+  ${proManageHTML()}
+  <label class="autorow"><span class="rt"><b>Auto-renew</b><small>${ui.proAuto===false?'Pay once — Pro ends after '+(PLANS[sel].days>40?'a year':'a month'):'Renews every '+PLANS[sel].per+' via UPI AutoPay or card. Turn off anytime.'}</small></span><span class="sw-t ${ui.proAuto===false?'':'on'}" onclick="ui.proAuto=ui.proAuto===false;proSheet(${feature?`'${esc(feature)}'`:''})"><i></i></span></label>
+  <button class="btn" style="margin-top:12px" onclick="A.proBuy('${sel}')">${on?'Extend':'Get Pro'} — pay ₹${PLANS[sel].amt}</button>
+  <div class="paymeth">${['UPI','GPay','PhonePe','Paytm','BHIM','Debit card','Credit card','Netbanking'].map(x=>`<span>${x}</span>`).join('')}</div>
+  <p class="note" style="text-align:center">Secure checkout by Razorpay. Pro switches on instantly after payment — no reference number needed.</p>`)}
+function proManageHTML(){const u=proUntil();if(!(u>Date.now()))return'';const left=Math.ceil((u-Date.now())/864e5);
+  return`<div class="card promanage"><div><small>Your Pro</small><b>${left} day${left>1?'s':''} left</b><span>${prefs.proAuto?'Auto-renews on '+fmtD(isoDate(new Date(u))):'Ends on '+fmtD(isoDate(new Date(u)))}</span></div>${prefs.proAuto?`<button class="paybtn" onclick="A.proAutoOff()">Turn off auto-renew</button>`:''}</div>`}
+let _rzpLoad=null;const loadRzp=()=>_rzpLoad||(_rzpLoad=new Promise((res,rej)=>{if(window.Razorpay)return res();const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=res;sc.onerror=()=>{_rzpLoad=null;rej(new Error('Could not load payment page — check your internet'))};document.head.appendChild(sc)}));
+async function proBuy(plan){
+  if(!cloudUser)return proPaySheet(plan);
+  const auto=ui.proAuto!==false;toast('Opening secure checkout…');
+  let co;try{co=await Cloud.fn('proCheckout',{plan,autoRenew:auto})}catch(e){console.warn(e);toast('Card & auto-pay checkout is not live yet — paying by UPI instead','warn');return proPaySheet(plan)}
+  try{await loadRzp()}catch(e){return toast(e.message,'danger')}
+  const rz=new Razorpay({key:co.key,name:'Kharcha Pro',description:`${PLANS[plan].label} plan${auto?' · auto-renew':''}`,image:new URL('icon-192.png',location.href).href,
+    ...(co.subscriptionId?{subscription_id:co.subscriptionId}:{order_id:co.orderId,amount:co.amount,currency:'INR'}),
+    prefill:{name:cloudUser.displayName||'',email:cloudUser.email||''},theme:{color:'#0B5D4B'},notes:{plan},
+    modal:{ondismiss:()=>toast('Payment cancelled')},
+    handler:async r=>{toast('Confirming payment…');try{const ent=await Cloud.fn('proVerify',{plan,paymentId:r.razorpay_payment_id,orderId:r.razorpay_order_id,subscriptionId:r.razorpay_subscription_id,signature:r.razorpay_signature});
+      applyProStatus({ent},true);sfx('unlock');A.close();A.settings();toast('🎉 You’re Pro till '+fmtD(isoDate(new Date(+ent.until))))}catch(e){console.error(e);toast('Payment received but not confirmed yet — it will update automatically shortly','warn')}}});
+  rz.on('payment.failed',e=>toast('Payment failed: '+((e.error&&e.error.description)||'try another method'),'danger'));rz.open()}
 async function proPaySheet(plan){const p=PLANS[plan];
   if(!cloudUser){openSheet(`<div class="grab"></div><div class="shead"><button onclick="A.pro()">‹ Back</button><b>Sign in first</b><button></button></div>
     <div class="card" style="text-align:center"><div style="font-size:40px">🔐</div><b>Sign in with Google to buy Pro</b><div class="sub" style="margin-top:6px">Your Pro is linked to your Google account, so it works on every phone and survives reinstalling.</div></div>
@@ -2219,7 +2240,7 @@ function notifSettingsSheet(){const perm='Notification' in window?Notification.p
   <button class="btn ghost" style="margin-top:10px" onclick="A.testNotif()">Send a test notification</button>`)}
 async function pushRegister(){if(!prefs.notify||!cloudUser||!window.Cloud||!Cloud.pushRegister||!('serviceWorker' in navigator))return;
   try{const reg=await navigator.serviceWorker.ready;const tok=await Cloud.pushRegister(VAPID,reg);if(tok){prefs.pushOn=true;prefs.pushTok=tok;savePrefs()}}catch(e){console.warn('push',e);prefs.pushOn=false;savePrefs()}}
-function applyProStatus(r,silent){let ch=false;
+function applyProStatus(r,silent){let ch=false;if(r.ent&&'autoRenew' in r.ent&&prefs.proAuto!==!!r.ent.autoRenew){prefs.proAuto=!!r.ent.autoRenew;ch=true}if(r.ent&&r.ent.plan&&(!prefs.proReq||prefs.proReq.plan!==r.ent.plan)){prefs.proReq={...(prefs.proReq||{}),plan:r.ent.plan};ch=true}
   if(r.ent&&+r.ent.until>proUntil()){prefs.proUntil=+r.ent.until;ch=true;notify('pay','Payment approved — you’re Pro! 🎉',`Kharcha Pro is active till ${fmtD(isoDate(new Date(+r.ent.until)))}. Thank you for supporting Kharcha.`,{act:'pro',key:'appr-'+r.ent.until,system:true})}
   if(r.req){if(r.req.status==='approved'&&prefs.proPending){delete prefs.proPending;ch=true}
     if(r.req.status==='rejected'&&(prefs.proPending||!inbox.some(n=>n.key==='rej-'+(r.req.decidedAt||r.req.utr)))){if(prefs.proPending){delete prefs.proPending;ch=true}
@@ -3565,6 +3586,8 @@ const A={
   doc(sec){sfx('select');const T={privacy:'Privacy policy',terms:'Terms of use',delete:'Data deletion'};
     openSheet(`<div class="shead"><button></button><b>${T[sec]||'Kharcha'}</b><button onclick="A.close()">Done</button></div><iframe class="docframe" src="privacy.html?embed=1#${sec}" title="${T[sec]||'Kharcha'}"></iframe>`);$('#sheet').classList.add('full','docsheet')},
   setNW(id,k,fromCat){const c=S.categories.find(x=>x.id===id);if(!c)return;c.nw=k;sfx('select');save();if(fromCat)return;nwSheet()},
+  proBuy:p=>proBuy(p),
+  async proAutoOff(){if(!confirm('Turn off auto-renew? Pro stays on until '+fmtD(isoDate(new Date(proUntil())))+'.'))return;try{await Cloud.fn('proCancelAutoRenew');prefs.proAuto=false;savePrefs();toast('Auto-renew is off');proSheet()}catch(e){toast('Could not change auto-renew — try again','danger')}},
   billsAll(){ui.billsAll=!ui.billsAll;sfx('select');render()},
   secTab(key,k){ui[key]=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
   anTab(k){ui.anTab=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
@@ -4072,7 +4095,9 @@ if (window.FIREBASE_CONFIG) try {
   const app = initializeApp(window.FIREBASE_CONFIG);
   const auth = getAuth(app), db = getFirestore(app);
   const ref = () => doc(db, 'users', auth.currentUser.uid);
+  let _fns=null;const fnCall=async(name,data)=>{if(!_fns){const m=await import(base+'firebase-functions.js');_fns={m,f:m.getFunctions(app,'asia-south1')}}return(await _fns.m.httpsCallable(_fns.f,name)(data||{})).data};
   window.Cloud = {
+    fn: fnCall,
     async signIn() {
       const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
       try { await signInWithPopup(auth, p); }
