@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   const sdk = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
   if (url.origin !== self.location.origin && !sdk) return; // never touch Firebase/Google API traffic
   e.respondWith(
-    fetch(e.request)
+    (e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => r.redirected ? r.blob().then(b => new Response(b, { status: r.status, headers: r.headers })) : r) : fetch(e.request)) // pages skip the stale browser cache so updates show at once
       .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
@@ -25,9 +25,9 @@ self.addEventListener('fetch', e => {
 // Push notifications (Firebase Cloud Messaging web push) and taps on notifications.
 self.addEventListener('push', e => {
   let j = {};
-  try { j = e.data ? e.data.json() : {}; } catch (x) { j = { notification: { title: 'Kharcha', body: e.data ? e.data.text() : '' } }; }
+  try { j = e.data ? e.data.json() : {}; } catch (x) { j = { notification: { title: 'Track your Bucks', body: e.data ? e.data.text() : '' } }; }
   const n = j.notification || {}, d = j.data || {};
-  const title = n.title || d.title || 'Kharcha', body = n.body || d.body || '';
+  const title = n.title || d.title || 'Track your Bucks', body = n.body || d.body || '';
   const url = d.url || (j.fcmOptions && j.fcmOptions.link) || './?inbox=1';
   e.waitUntil(self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url } }));
 });
