@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>if(/[?&]embed=1/.test(location.search)||window.self!==window.top)document.documentElement.classList.add("embed")</script>
 <title>Kharcha · Privacy, Terms & Data Deletion</title>
 <style>
 :root{--bg:#F4F8F6;--text:#0A2B23;--sub:#5B716B;--card:#fff;--brand:#0B5D4B}
@@ -9,7 +10,8 @@ main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
 header{display:flex;align-items:center;gap:14px;margin-bottom:18px}header img{width:56px;height:56px;border-radius:14px}
 h1{font-size:28px;margin:0}h2{margin:34px 0 8px;font-size:21px}section{background:var(--card);border-radius:18px;padding:6px 20px 16px;margin-top:14px}
 a{color:var(--brand)}.sub{color:var(--sub);font-size:14px}li{margin:4px 0}
-</style></head><body><main>
+.backbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg)}.backbar a{display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:99px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.08)}html.embed .backbar{display:none}html.embed main{padding-top:8px}
+</style></head><body><div class="backbar"><a href="./" onclick="if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin){history.back();return false}">‹ Back to Kharcha</a></div><main>
 <header><img src="apple-touch-icon.png" alt=""><div><h1>Kharcha</h1><div class="sub">Privacy policy · Terms of use · Data deletion — last updated 29 November 2026</div></div></header>
 
 <section id="privacy"><h2>Privacy policy</h2>
@@ -41,5 +43,5 @@ a{color:var(--brand)}.sub{color:var(--sub);font-size:14px}li{margin:4px 0}
 <p><b>Without the app:</b> email <a href="mailto:SUPPORT_EMAIL?subject=Delete%20my%20Kharcha%20account">SUPPORT_EMAIL</a> from the Google account you used, with the subject “Delete my Kharcha account”. We delete your cloud data within 30 days and confirm by email. Device data is removed by uninstalling the app.</p>
 <p class="sub">Payment confirmation records (UTR, plan, amount) are kept for up to 8 years for accounting and tax purposes, even after account deletion.</p></section>
 
-<p class="sub" style="text-align:center;margin-top:28px">Third-party credits: <a href="THIRD_PARTY.md">THIRD_PARTY.md</a></p>
+<p class="sub" style="text-align:center;margin-top:28px">Third-party credits: <a href="THIRD_PARTY.md" target="_blank" rel="noopener">THIRD_PARTY.md</a></p>
 </main></body></html>
