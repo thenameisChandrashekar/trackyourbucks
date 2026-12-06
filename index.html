@@ -1965,7 +1965,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=56;
+const APP_VER=57;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2488,14 +2488,22 @@ const pbAmt=n=>{const v=Math.round(n*100)/100;return v.toLocaleString('en-IN',Nu
 const maskAc=a=>a.last4?`XXXXXXX${a.last4}`:'XXXXXXXXXXX';
 /* every entry for this account in date order with running balance (like a printed passbook) */
 function passbookEntries(a){
-  const list=S.txns.filter(t=>t.accId===a.id||t.toAccId===a.id).slice().sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(x.ts||0)-(y.ts||0));
+  /* same sources as balance(): entries, lent/borrowed money & repayments, group bills and settlements, loan EMIs — so Carried forward always equals the account balance */
+  const card=a.type==='card'||a.type==='loan',ev=[];const sgn=v=>card?-v:v;
+  for(const t of S.txns){if(t.noBal||(t.accId!==a.id&&t.toAccId!==a.id))continue;
+    const inn=t.accId===a.id?(t.type==='income'||(t.type==='goal'&&t.dir==='out')):true;
+    const part=(t.type==='goal'?`${t.dir==='out'?'FROM':'TO'} GOAL ${(goalOf(t.goalId)||{name:''}).name}`:t.goalId&&t.type==='transfer'?`${inn?'FROM':'TO'} GOAL ${(goalOf(t.goalId)||{name:''}).name}`:t.type==='expense'?`UPI/${t.note||cat(t.catId).name}`:t.type==='income'?`BY ${t.note||'DEPOSIT'}`:inn?`TRF FROM ${acc(t.accId).name}`:`TRF TO ${acc(t.toAccId).name}${t.note?' / '+t.note:''}`);
+    const v=t.accId===a.id&&t.toAccId===a.id?0:t.amount,inc=card?!inn:inn;ev.push({t,date:t.date,ts:t.ts||0,part,inc,amt:v})}
+  if(a.type==='loan')for(const e of a.emiLog||[])ev.push({date:e.d,ts:0,part:'EMI PRINCIPAL REPAID',inc:false,amt:e.p});
+  if(!card){
+    for(const d of S.debts||[]){if(d.accId===a.id)ev.push({date:d.date,ts:0,part:d.dir==='lent'?`LENT TO ${d.person}`:`BORROWED FROM ${d.person}`,inc:d.dir!=='lent',amt:+d.amount});
+      for(const q of d.pays||[])if(q.accId===a.id)ev.push({date:q.d,ts:0,part:d.dir==='lent'?`REPAID BY ${d.person}`:`REPAID TO ${d.person}`,inc:d.dir==='lent',amt:+q.a})}
+    for(const g of S.groups||[]){const nm=id=>((g.members||[]).find(m=>m.id===id)||{}).name||'friend';
+      for(const e of g.exps||[])if(e.paidBy==='me'&&e.accId===a.id){const o=e.amount-((e.split||{}).me||0);if(o>0)ev.push({date:e.date,ts:0,part:`PAID FOR FRIENDS / ${g.name}`,inc:false,amt:o})}
+      for(const q of g.settles||[])if(q.accId===a.id){if(q.from==='me')ev.push({date:q.d,ts:0,part:`SETTLED TO ${nm(q.to)}`,inc:false,amt:+q.a});if(q.to==='me')ev.push({date:q.d,ts:0,part:`SETTLED BY ${nm(q.from)}`,inc:true,amt:+q.a})}}}
+  ev.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:x.ts-y.ts);
   let bal=+a.opening||0;
-  return list.map(t=>{
-    const inn=t.type==='income'||(t.type==='goal'&&t.dir==='out')||(t.type==='transfer'&&t.toAccId===a.id);
-    const part=(t.type==='goal'?`${t.dir==='out'?'FROM':'TO'} GOAL ${(goalOf(t.goalId)||{name:''}).name}`:t.type==='expense'?`UPI/${t.note||cat(t.catId).name}`:t.type==='income'?`BY ${t.note||'DEPOSIT'}`:inn?`TRF FROM ${acc(t.accId).name}`:`TRF TO ${acc(t.toAccId).name}${t.note?' / '+t.note:''}`).toUpperCase();
-    bal+=inn?t.amount:-t.amount;
-    return{t,date:t.date,part,dr:inn?0:t.amount,cr:inn?t.amount:0,bal};
-  });
+  return ev.filter(e=>e.amt).map(e=>{bal+=e.inc?e.amt:-e.amt;return{t:e.t,date:e.date,part:e.part.toUpperCase(),dr:e.inc?0:e.amt,cr:e.inc?e.amt:0,bal:Math.round(bal*100)/100}});
 }
 const PB_WM=`<svg class="pb-wm" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-width="2"/><text x="50" y="64" font-size="40" font-weight="800" text-anchor="middle" fill="currentColor" font-family="ui-rounded,-apple-system,system-ui,sans-serif">₹</text></svg>`;
 function pbTable(rows,bf,bfDate){
