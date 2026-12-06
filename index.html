@@ -887,6 +887,13 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 .coachmini{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px}.coachmini .rt{flex:1;min-width:0}.coachmini small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--brand-ink)}.coachmini b{display:block;font-size:15px;margin:2px 0}.coachmini span{display:block;font-size:12.5px;color:var(--sub);line-height:1.35}
 .cm-s{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;align-content:center;border:5px solid var(--c);flex:none}.cm-s b{font-size:18px;line-height:1}.cm-s small{font-size:9px;color:var(--sub);text-transform:none;letter-spacing:0;font-weight:600}
 .sharepv{display:block;width:100%;border-radius:18px;box-shadow:var(--shadow)}
+
+.totbud{margin-top:14px;padding:12px;border-radius:16px;background:var(--chip)}.tb-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.tb-h b{font-size:14.5px}
+.tb-row{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--sub);margin-top:6px}.tb-row b{color:var(--text)}.tb-row .over{color:var(--danger);font-weight:700}
+.nwkey{display:grid;gap:8px}.nwkey div{display:grid;grid-template-columns:14px 1fr;column-gap:8px;align-items:center}.nwkey i{width:12px;height:12px;border-radius:4px}.nwkey i.n{background:var(--brand)}.nwkey i.w{background:var(--z-warn)}.nwkey i.s{background:var(--z-safe)}.nwkey small{grid-column:2;color:var(--sub);font-size:12px}
+.nwrow{gap:10px}.nwrow .rt small{color:var(--sub);font-size:11.5px}.nwrow.sub{padding-left:22px}
+.nwseg{display:flex;gap:2px;padding:2px;border-radius:10px;background:var(--chip);flex:none}.nwseg button{padding:6px 8px;border-radius:8px;font-size:12px;font-weight:600;color:var(--sub)}
+.nwseg button.on{color:#fff}.nwseg button.on.need{background:var(--brand)}.nwseg button.on.want{background:var(--z-warn)}.nwseg button.on.save{background:var(--z-safe)}
 </style>
 </head>
 <body>
@@ -1664,9 +1671,10 @@ let draft=null;
 const cat=id=>S.categories.find(c=>c.id===id)||{icon:'grid',name:'Deleted category',budget:0};
 const acc=id=>S.accounts.find(a=>a.id===id)||{name:'Deleted account',type:'bank'};
 /* budget for a category in a month: month override if set, else the default template */
-function budgetFor(c,ym){const o=S.monthBudgets&&S.monthBudgets[ym||curYM()];const v=o&&o[c.id]!=null?o[c.id]:(c.fixed&&c.bfreq&&c.bfreq!=='m'&&!billDue(c,ym||curYM())?0:c.budget);return +v||0}
+function ownBudget(c,ym){const o=S.monthBudgets&&S.monthBudgets[ym||curYM()];const v=o&&o[c.id]!=null?o[c.id]:(c.fixed&&c.bfreq&&c.bfreq!=='m'&&!billDue(c,ym||curYM())?0:c.budget);return +v||0}
+function budgetFor(c,ym){const v=ownBudget(c,ym);if(v||!c||c.parent)return v;let t=0;for(const x of S.categories)if(x.parent===c.id)t+=ownBudget(x,ym);return t}
 const monthCustom=ym=>!!(S.monthBudgets&&S.monthBudgets[ym]&&Object.keys(S.monthBudgets[ym]).length);
-const totalBudget=(ym)=>S.categories.reduce((a,c)=>a+budgetFor(c,ym),0);
+const totalBudget=(ym)=>S.categories.filter(c=>!c.parent).reduce((a,c)=>a+budgetFor(c,ym),0);
 
 function stats(ym){
   const ex=S.txns.filter(t=>t.type==='expense'&&pym(t.date)===ym);
@@ -1991,7 +1999,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=58;
+const APP_VER=59;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2033,7 +2041,7 @@ function recapSheet(ym){const st=stats(ym);if(!st.spent&&!st.income)return false
   ${top.length?`<div class="lab" style="margin-top:14px">Top categories</div><div class="list">${top.map(([id,v],i)=>`<div class="row">${catIco(cat(id),36)}<span class="rt"><b>${i+1}. ${esc(cat(id).name)}</b><small>${Math.round(v/st.spent*100)}% of spending</small></span><span class="amt">${inr(v)}</span></div>`).join('')}</div>`:''}
   ${big?`<p class="note">Biggest payment: ${inr(big.amount)} · ${esc(big.note||cat(big.catId).name)} on ${fmtD(big.date)}</p>`:''}
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1;margin:0" onclick="A.close();A.tab('budget')">Plan ${ymLabel(shiftYM(ym,1)).split(' ')[0]}</button><button class="btn ghost" style="flex:1;margin:0" onclick="A.shareRecap('${ym}')">${ico('chat')} Share</button></div>`);return true}
-const WHATS_NEW=[['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
+const WHATS_NEW=[['🧾','Whole-month budget','Home now shows your total budget — monthly bills plus daily spending — and every category is a Need, Want or Savings you can change'],['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
 function whatsNewSheet(){openSheet(`<div class="grab"></div><div class="shead"><button></button><b>What’s new</b><button onclick="A.close()">Done</button></div>
   <div class="list">${WHATS_NEW.map(([e,t,d])=>`<div class="row"><span class="ic" style="font-size:24px">${e}</span><span class="rt"><b>${t}</b><small>${d}</small></span></div>`).join('')}</div>
   <button class="btn" style="margin-top:14px" onclick="A.close()">Let’s go</button>`)}
@@ -2293,25 +2301,31 @@ function vIntro(){return`<div class="intro"><div class="intro-top"><span class="
   <div class="intro-login">Private by design · no ads</div></div>`}
 
 /* ---------- Money Coach: profile, health score, advice, principles, compounding ---------- */
+const SAVE_RE=/\bsip\b|mutual|stock|share|invest|ppf|\bnps\b|\brd\b|\bfd\b|fixed deposit|recurring deposit|gold|crypto|bitcoin|saving|chit|retire|pension|elss|bond/i;
 const NEED_RE=/rent|emi|loan|electric|water|gas|lpg|internet|wifi|mobile|recharge|grocer|vegetable|milk|dairy|medic|pharm|doctor|hospital|health|insur|school|fees|tuition|fuel|petrol|diesel|bus|train|metro|commute|maid|cook|tax|society|maintenance|child|baby|bill/i;
-const isNeed=c=>!!(c&&(c.fixed||NEED_RE.test(c.name)));
+const WANT_RE=/ott|netflix|prime video|hotstar|spotify|music|subscription|stream|gaming|\bgame|movie|club|party|alcohol|liquor|cigar|vacation|holiday|hobby/i;
+function nwGuess(c){if(!c)return'want';if(SAVE_RE.test(c.name))return'save';if(WANT_RE.test(c.name))return'want';if(c.fixed||NEED_RE.test(c.name))return'need';return'want'}
+/* every category — built-in or your own — is a Need, a Want or Savings. Your choice wins; otherwise sub-categories follow their main category, then a best guess from the name */
+function nwOf(c){if(!c)return'want';if(c.nw)return c.nw;if(c.parent){const p=S.categories.find(x=>x.id===c.parent);if(p&&p.nw)return p.nw}return nwGuess(c)}
+const isNeed=c=>nwOf(c)==='need';
+const NW_L={need:['Need','Must-pay to live and work: rent, bills, groceries, health, commute, EMIs'],want:['Want','Nice to have: eating out, delivery, shopping, outings, entertainment'],save:['Savings','Builds wealth: SIP, investments, deposits, gold, insurance-cum-savings']};
 const fvMonthly=(m,yrs,r=12)=>{const i=r/1200,n=yrs*12;return i?m*((Math.pow(1+i,n)-1)/i)*(1+i):m*n};
 const pctS=v=>Math.round(v*100)+'%';
-function monthTotals(ym){const[f,t]=[ym+'-01',ymEnd(ym)];let inc=0,sp=0,needs=0,saveMove=0;
+function monthTotals(ym){const[f,t]=[ym+'-01',ymEnd(ym)];let inc=0,sp=0,needs=0,wantsX=0,saveCat=0,saveMove=0;
   for(const x of S.txns){if(x.date<f||x.date>t)continue;
     if(x.type==='income')inc+=x.amount;
-    else if(x.type==='expense'){sp+=x.amount;for(const p of parts(x)){const c=cat(rootCat(p.catId));if(isNeed(c))needs+=p.amount}}
+    else if(x.type==='expense'){sp+=x.amount;for(const p of parts(x)){const k=nwOf(cat(p.catId));if(k==='need')needs+=p.amount;else if(k==='save')saveCat+=p.amount;else wantsX+=p.amount}}
     else if(x.type==='goal'&&x.dir!=='out')saveMove+=x.amount;
     else if(x.type==='transfer'){const to=S.accounts.find(a=>a.id===x.toAccId),fr=S.accounts.find(a=>a.id===x.accId);if(to&&(to.type==='savings'||to.type==='invest')&&!(fr&&(fr.type==='savings'||fr.type==='invest')))saveMove+=x.amount}}
-  return{ym,inc,sp,needs,wants:Math.max(0,sp-needs),saveMove}}
+  return{ym,inc,sp,needs,wants:wantsX,saveCat,saveMove:saveMove+saveCat}}
 function ymEnd(ym){const[y,m]=ymParts(ym);return isoDate(new Date(y,m,0))}
 function moneyProfile(){
   const cur=curYM(),months=[1,2,3].map(i=>monthTotals(shiftYM(cur,-i))),now=monthTotals(cur);
   const withData=months.filter(m=>m.sp||m.inc);const base=withData.length?withData:[now];
   const dIn=+today().slice(8),dim=+ymEnd(cur).slice(8),proj=withData.length?null:{...now,sp:now.sp/Math.max(dIn,1)*dim};
   const avg=k=>{const L=proj?[proj]:base;return L.reduce((a,m)=>a+m[k],0)/L.length};
-  const income=avg('inc')||+S.income||0,spend=avg('sp'),needs=avg('needs'),wants=avg('wants'),saveMove=avg('saveMove');
-  const savingsRate=income?Math.max(-1,(income-spend)/income):0;
+  const income=avg('inc')||+S.income||0,spend=avg('sp'),needs=avg('needs'),wants=avg('wants'),saveMove=avg('saveMove'),saveCat=avg('saveCat');
+  const savingsRate=income?Math.max(-1,(income-spend+saveCat)/income):0;
   const liquid=S.accounts.filter(a=>['bank','cash','savings'].includes(a.type)&&!a.hidden).reduce((s,a)=>s+Math.max(0,balance(a)),0);
   const invested=S.accounts.filter(a=>a.type==='invest').reduce((s,a)=>s+Math.max(0,nwVal(a)),0);
   const cardDue=S.accounts.filter(a=>a.type==='card').reduce((s,a)=>s+Math.max(0,balance(a)),0);
@@ -2324,11 +2338,11 @@ function moneyProfile(){
   const smallTot=small.reduce((a,t)=>a+t.amount,0);
   const older=[4,5,6].map(i=>monthTotals(shiftYM(cur,-i))).filter(m=>m.sp||m.inc);
   const creep=older.length&&withData.length?{sp:(spend-older.reduce((a,m)=>a+m.sp,0)/older.length),inc:(income-older.reduce((a,m)=>a+m.inc,0)/older.length)}:null;
-  const wantCats={};base.forEach(m=>{const[f,t]=[m.ym+'-01',ymEnd(m.ym)];S.txns.forEach(x=>{if(x.type!=='expense'||x.date<f||x.date>t)return;parts(x).forEach(p=>{const r=rootCat(p.catId),c=cat(r);if(!isNeed(c))wantCats[r]=(wantCats[r]||0)+p.amount/base.length})})});
+  const wantCats={};base.forEach(m=>{const[f,t]=[m.ym+'-01',ymEnd(m.ym)];S.txns.forEach(x=>{if(x.type!=='expense'||x.date<f||x.date>t)return;parts(x).forEach(p=>{const r=rootCat(p.catId),c=cat(r);if(nwOf(cat(p.catId))==='want')wantCats[r]=(wantCats[r]||0)+p.amount/base.length})})});
   const topWant=Object.entries(wantCats).sort((a,b)=>b[1]-a[1])[0];
   let wkd=0,wkdN=0,wk=0,wkN=0;S.txns.filter(t=>t.type==='expense'&&t.date>=isoDate(new Date(Date.now()-60*864e5))&&!cat(t.catId).fixed).forEach(t=>{const d=new Date(t.date+'T00:00:00').getDay();if(d===0||d===6){wkd+=t.amount}else wk+=t.amount});
   const weekendHeavy=wkd/(2/7)>1.4*(wk/(5/7))&&wkd>2000;
-  return{income,spend,needs,wants,saveMove,savingsRate,liquid,invested,cardDue,loans,emi,emiRatio,cushion,investRate,adherence,small:small.length,smallTot,creep,topWant,weekendHeavy,hasData:!!(withData.length||now.sp||now.inc),months:base.length,now}}
+  return{income,spend,needs,wants,saveMove,saveCat,savingsRate,liquid,invested,cardDue,loans,emi,emiRatio,cushion,investRate,adherence,small:small.length,smallTot,creep,topWant,weekendHeavy,hasData:!!(withData.length||now.sp||now.inc),months:base.length,now}}
 function healthScore(P){
   const clamp=v=>Math.max(0,Math.min(1,v));
   const parts=[
@@ -2346,12 +2360,18 @@ const zoneCol=s=>s>=60?'var(--z-safe)':s>=40?'var(--z-warn)':'var(--z-danger)';
 function healthCardHTML(P,H,compact){
   return`<div class="card coachcard pdf-block"><div class="hc-top"><div class="hc-g" style="color:var(--text)">${gaugeSVG(H.score,zoneCol(H.score))}</div><div class="hc-t"><small>Money health score</small><b style="color:${zoneCol(H.score)}">${H.label}</b><span>${H.score>=80?'You are building real wealth. Keep going!':H.score>=60?'Solid habits. A few tweaks will make you stronger.':H.score>=40?'You are on your way — focus on the top tip below.':'Small steps now will change everything. Start with one tip.'}</span></div></div>
   ${compact?'':`<div class="hc-parts">${H.parts.map(([n,ic,v,val,why])=>`<div class="hcp"><div class="hcp-h">${ico(ic,18)}<b>${n}</b><span>${val}</span></div><div class="bar"><i class="${v>=.7?'safe':v>=.4?'warn':'danger'}" style="width:${Math.max(4,v*100)}%"></i></div><small>${why}</small></div>`).join('')}</div>`}</div>`}
-function rule503020HTML(P){if(!P.income)return'';const n=P.needs/P.income,w=P.wants/P.income,s=Math.max(0,1-n-w);
+function rule503020HTML(P){if(!P.income)return`<div class="card viz pdf-block"><h3>Needs · Wants · Savings <span>50 / 30 / 20 rule</span></h3><div class="tipline">Log your income to see how it splits between needs, wants and savings.</div><button class="linkbtn" onclick="A.nwSheet()">Choose which categories are needs, wants or savings ›</button></div>`;const n=P.needs/P.income,w=P.wants/P.income,s=Math.max(0,1-n-w);
   const seg=(v,cls,l)=>`<i class="${cls}" style="width:${Math.max(0,Math.min(1,v))*100}%" data-tip="${l}: ${pctS(v)}"></i>`;
   return`<div class="card viz pdf-block"><h3>Needs · Wants · Savings <span>50 / 30 / 20 rule</span></h3>
   <div class="split3">${seg(n,'n','Needs')}${seg(w,'w','Wants')}${seg(s,'s','Savings')}</div>
-  <div class="r53">${[['n','Needs',n,.5,'rent, bills, groceries, health, travel to work'],['w','Wants',w,.3,'food delivery, shopping, outings, fun'],['s','Savings',s,.2,'what is left to save and invest']].map(([k,l,v,t,d])=>`<div class="r53i"><i class="${k}"></i><div><b>${l} ${pctS(v)}</b><small>target ${pctS(t)} · ${d}</small></div><span class="${(k==='s'?v>=t:v<=t)?'ok':'bad'}">${(k==='s'?v>=t:v<=t)?'On track':k==='s'?'Below':'Above'}</span></div>`).join('')}</div>
-  <div class="tipline">Monthly averages from your last ${P.months} month${P.months>1?'s':''}: income ${inr(P.income)}, spending ${inr(P.spend)}.</div></div>`}
+  <div class="r53">${[['n','Needs',n,.5,'rent, bills, groceries, health, travel to work'],['w','Wants',w,.3,'food delivery, shopping, outings, fun'],['s','Savings',s,.2,'income left over + savings categories + money put into goals']].map(([k,l,v,t,d])=>`<div class="r53i"><i class="${k}"></i><div><b>${l} ${pctS(v)}</b><small>target ${pctS(t)} · ${d}</small></div><span class="${(k==='s'?v>=t:v<=t)?'ok':'bad'}">${(k==='s'?v>=t:v<=t)?'On track':k==='s'?'Below':'Above'}</span></div>`).join('')}</div>
+  <div class="tipline">Monthly averages from your last ${P.months} month${P.months>1?'s':''}: income ${inr(P.income)}, spending ${inr(P.spend)}. Every category counts as one of the three.</div><button class="linkbtn" onclick="A.nwSheet()">See or change which categories are needs, wants or savings ›</button></div>`}
+function nwSheet(){const roots=S.categories.filter(c=>!c.parent),cnt={need:0,want:0,save:0};S.categories.forEach(c=>cnt[nwOf(c)]++);
+  const seg=c=>`<div class="nwseg">${['need','want','save'].map(k=>`<button class="${nwOf(c)===k?'on '+k:''}" onclick="A.setNW('${c.id}','${k}')">${NW_L[k][0]}</button>`).join('')}</div>`;
+  openSheet(`<div class="grab"></div><div class="shead"><button></button><b>Needs · Wants · Savings</b><button onclick="A.close();A.render()">Done</button></div>
+  <div class="nwkey">${['need','want','save'].map(k=>`<div><i class="${k==='save'?'s':k==='need'?'n':'w'}"></i><b>${NW_L[k][0]} · ${cnt[k]}</b><small>${NW_L[k][1]}</small></div>`).join('')}</div>
+  <p class="note">Kharcha guessed each one from its name and type (monthly bills start as Needs). Tap to change — your own categories too. Sub-categories follow their main category unless you change them.</p>
+  ${[['Monthly bills',roots.filter(c=>c.fixed)],['Daily spending',roots.filter(c=>!c.fixed)]].map(([l,L])=>L.length?`<div class="lab" style="margin-top:14px">${l}</div><div class="list">${L.map(c=>`<div class="row nwrow">${catIco(c,32)}<span class="rt"><b>${esc(c.name)}</b>${c.nw?'':'<small>auto</small>'}</span>${seg(c)}</div>${subsOf(c.id).map(x=>`<div class="row nwrow sub"><span class="subln">└</span>${catIco(x,26)}<span class="rt"><b>${esc(x.name)}</b>${x.nw?'':'<small>same as main</small>'}</span>${seg(x)}</div>`).join('')}`).join('')}</div>`:'').join('')}`)}
 function coachTips(P){const T=[],add=(o)=>T.push(o);const yr=v=>inr(Math.round(v*12));
   if(!P.hasData)return[{p:0,ic:'sprout',t:'Start with one week of tracking',b:'Log every payment for 7 days. Awareness alone usually cuts spending by 10–15%.',src:'Psychology of Money',act:['Add an entry','A.add()']}];
   if(!P.income)add({p:100,ic:'income',t:'Add your income',b:'Your coach needs your take-home pay to measure savings rate and give advice that fits you.',act:['Log income',"A.add({type:'income'})"]});
@@ -2533,6 +2553,9 @@ function vHome(){
       <div class="ring">${ringSVG(p,col)}<b><span>${Math.round(p*100)}%<small>used</small></span></b></div>
       <div style="min-width:0">${heroMain}${heroSub}${pill}</div>
     </div>
+    ${st.budget?(()=>{const tp=st.spent/st.budget,z=zoneOf(tp);return`<div class="totbud"><div class="tb-h"><b>Total budget this month</b><span class="ztag ${z}"><i></i>${Math.round(tp*100)}%</span></div><div class="bar"><i class="${tone(tp)}" style="width:${Math.min(tp,1)*100}%"></i></div>
+    <div class="tb-row"><span>Bills <b>${inr(st.fixedSpent)}</b> / ${inr(st.fixedBudget)}</span><span>Daily <b>${inr(st.varSpent)}</b> / ${inr(st.varBudget)}</span></div>
+    <div class="tb-row"><span>Total <b>${inr(st.spent)}</b> of ${inr(st.budget)}</span><span class="${st.budget-st.spent<0?'over':''}">${st.budget-st.spent>=0?inr(st.budget-st.spent)+' left':inr(st.spent-st.budget)+' over'}</span></div></div>`})():''}
     <div class="stats3"><div>Daily budget<b>${inr(st.varBudget)}</b></div><div>Spent<b>${inr(st.varSpent)}</b></div><div>Per day<b>${inr(st.varBudget/dim)}</b></div></div>
   </div>
   ${isCur?coachHomeCardHTML()+streakHTML()+installCardHTML():''}
@@ -3021,7 +3044,7 @@ function reportHTML(from,to,mode,forPdf,sec){sec=sec||'all';const on=k=>sec==='a
   const payees=Object.entries(R.byPayee).sort((a,b)=>b[1]-a[1]).slice(0,5);
   // budget vs actual when the range is exactly one calendar month
   const oneMonth=from.slice(0,7)===to.slice(0,7)&&from.endsWith('-01');const ym=from.slice(0,7);
-  const bva=oneMonth?S.categories.filter(c=>budgetFor(c,ym)||R.byCat[c.id]).map(c=>{const b=budgetFor(c,ym),v=R.byCat[c.id]||0,m=Math.max(b,v,1),over=b&&v>b;
+  const bva=oneMonth?S.categories.filter(c=>!c.parent&&(budgetFor(c,ym)||R.byCat[c.id])).map(c=>{const b=budgetFor(c,ym),v=R.byCat[c.id]||0,m=Math.max(b,v,1),over=b&&v>b;
     return`<div class="bva pdf-block" data-tip="${esc(c.name)}: ${inr(v)} of ${inr(b)}"><div class="bva-h"><span>${catIco(c,20)} ${esc(c.name)}</span><span class="${over?'over':''}">${inr(v)} <span class="sub">/ ${inr(b)}</span></span></div>
       <div class="bva-t"><i style="width:${Math.min(v/m,1)*100}%;background:${over?'var(--danger)':T.bar}"></i>${b?`<em style="left:${b/m*100}%"></em>`:''}</div></div>`}).join(''):'';
   const billsPct=R.spent?R.bills/R.spent*100:0;
@@ -3246,6 +3269,7 @@ function catSheet(id){
   <label><span>Name</span><input value="${esc(c.name)}" onchange="A.setCat('${id}','name',this.value)"></label>
   <label><span>Sub-category of</span><select onchange="A.setCat('${id}','parent',this.value);A.editCat('${id}')"><option value="">— None (main category)</option>${S.categories.filter(x=>x.id!==id&&!x.parent&&!subsOf(id).length).map(x=>`<option value="${x.id}" ${c.parent===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
   ${c.parent?'':`<label><span>Type</span><select onchange="A.setCat('${id}','fixed',this.value==='1');A.editCat('${id}')">`}<option value="0" ${c.fixed?'':'selected'}>Daily spending</option><option value="1" ${c.fixed?'selected':''}>Monthly bill (fixed)</option></select></label>${c.parent?'':''}
+  <label><span>Counts as</span><select onchange="A.setNW('${id}',this.value,1)">${['need','want','save'].map(k=>`<option value="${k}" ${nwOf(c)===k?'selected':''}>${NW_L[k][0]}${!c.nw&&nwOf(c)===k?' (auto)':''}</option>`).join('')}</select></label>
   <label><span>Default (every month)</span><input inputmode="numeric" placeholder="₹0" value="${c.budget||''}" oninput="A.setCat('${id}','budget',this.value)"></label>
   ${c.fixed?`<label><span>Due date</span>${dueBtn(c.dueDay,`A.pickDue('cat','${id}')`)}</label>
   <label><span>Reminder</span><select onchange="A.setCat('${id}','remind',this.value)">${[['-1','Off'],['0','On the due date'],['1','1 day before'],['3','3 days before'],['5','5 days before']].map(([v,l])=>`<option value="${v}" ${String(c.remind??1)===v?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -3481,6 +3505,8 @@ const A={
   shareImg(){const[f,t]=rangeOf(ui.range),cv=ui.shareCv||summaryCanvas(f,t);cv.toBlob(b=>shareBlob(`Kharcha-summary_${f}_to_${t}.png`,b),'image/png')},
   exportSheet:()=>exportSheet(),
   xlsx(){const[f,t]=rangeOf(ui.range);try{shareBlob(`Kharcha-report_${f}_to_${t}.xlsx`,buildXLSX(f,t));sfx('download')}catch(e){console.error(e);toast('Could not create Excel file','danger')}},
+  nwSheet:()=>nwSheet(),
+  setNW(id,k,fromCat){const c=S.categories.find(x=>x.id===id);if(!c)return;c.nw=k;sfx('select');save();if(fromCat)return;nwSheet()},
   anTab(k){ui.anTab=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
   coach(){ui.tab='txns';ui.act='an';ui.anTab='coach';render();scrollTo(0,0)},
   cmp(k,v,live){ui[k]=+v;if(live){const lab=event&&event.target&&event.target.nextElementSibling;if(lab)lab.textContent=k==='cm'?inr(+v):k==='cy'?v+' years':v+'% a year';return}const el=$('#cmpd');if(el)el.outerHTML=compoundHTML()},
