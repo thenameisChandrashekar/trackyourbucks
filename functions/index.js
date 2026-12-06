@@ -1,4 +1,4 @@
-/* Kharcha Pro payments with Razorpay — UPI apps, UPI AutoPay, debit/credit cards, netbanking.
+/* Bucks Pro payments with Razorpay — UPI apps, UPI AutoPay, debit/credit cards, netbanking.
    Secrets are kept in Google Secret Manager (never in the app):
      firebase functions:secrets:set RAZORPAY_KEY_ID
      firebase functions:secrets:set RAZORPAY_KEY_SECRET
@@ -30,7 +30,7 @@ async function grant(uid, plan, info) {
     tx.set(ref, { ...d, until, plan, autoRenew: !!info.subscriptionId && info.autoRenew !== false, subscriptionId: info.subscriptionId || d.subscriptionId || null,
       method: info.method || d.method || '', lastPaymentAt: Date.now(), payments: [...(d.payments || []).slice(-50), info.paymentId].filter(Boolean), email: info.email || d.email || '' });
     tx.set(db.collection(`inbox/${uid}/items`).doc(), { cat: 'pay', act: 'pro', at: Date.now(),
-      title: info.renewal ? 'Kharcha Pro renewed 🎉' : 'Payment successful — you’re Pro! 🎉',
+      title: info.renewal ? 'Bucks Pro renewed 🎉' : 'Payment successful — you’re Pro! 🎉',
       body: `₹${p.amt} received${info.method ? ' via ' + info.method : ''}. Pro is active till ${new Date(until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.` });
   });
 }
@@ -83,7 +83,7 @@ exports.razorpayWebhook = onRequest({ region: 'asia-south1', secrets: [HOOK] }, 
     await grant(notes.uid, notes.plan, { paymentId: pay.id, subscriptionId: sub && sub.id, method, renewal: true });
   } else if (['subscription.cancelled', 'subscription.halted', 'subscription.completed'].includes(ev)) {
     await db.doc(`entitlements/${notes.uid}`).set({ autoRenew: false }, { merge: true });
-    if (ev === 'subscription.halted') await db.collection(`inbox/${notes.uid}/items`).add({ cat: 'pay', act: 'pro', at: Date.now(), title: 'Auto-renew payment failed', body: 'We couldn’t renew Kharcha Pro automatically. Open Pro to pay again.' });
+    if (ev === 'subscription.halted') await db.collection(`inbox/${notes.uid}/items`).add({ cat: 'pay', act: 'pro', at: Date.now(), title: 'Auto-renew payment failed', body: 'We couldn’t renew Bucks Pro automatically. Open Pro to pay again.' });
   }
   res.send('ok');
 });
