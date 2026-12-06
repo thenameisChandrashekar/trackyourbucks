@@ -1,4 +1,4 @@
-# Kharcha Pro — Razorpay setup (one time, ~30 minutes + KYC wait)
+# Bucks Pro — Razorpay setup (one time, ~30 minutes + KYC wait)
 
 The app and server code are ready. These steps need your own accounts, so only you can do them.
 Never paste your Key **Secret** into the app, GitHub, or a chat — only into Firebase (step 4).
@@ -18,7 +18,7 @@ Turn on **UPI AutoPay** and **Cards** under Subscriptions settings if asked.
 Dashboard → **Account & Settings → API Keys → Generate key**. You get a **Key ID** (`rzp_test_…` / `rzp_live_…`) and a **Key Secret**.
 
 ## 4. Deploy the server (Firebase Cloud Functions)
-Cloud Functions need the Firebase **Blaze** (pay-as-you-go) plan. Kharcha's usage stays well inside the free monthly quota, but a billing card is required.
+Cloud Functions need the Firebase **Blaze** (pay-as-you-go) plan. Track your Bucks' usage stays well inside the free monthly quota, but a billing card is required.
 1. Firebase console → project **kharcha-app-64d56** → Upgrade to **Blaze**. Set a budget alert (e.g. ₹100).
 2. On a computer with Node.js 20:
    ```
@@ -46,11 +46,11 @@ Razorpay Dashboard → **Webhooks → Add new**
 Razorpay Dashboard → **Account & Settings → Website/App details**: add `https://thenameischandrashekar.github.io`.
 
 ## Done
-- In the app: Profile → Kharcha Pro → choose plan → Auto-renew on/off → **Get Pro**.
+- In the app: Profile → Bucks Pro → choose plan → Auto-renew on/off → **Get Pro**.
 - Razorpay's checkout shows every UPI app (GPay, PhonePe, Paytm, BHIM, CRED…), UPI ID, debit and credit cards (Visa, Mastercard, RuPay, Amex*), netbanking and wallets.
 - After paying, Pro turns on instantly and the Profile shows days left / used and the renewal date. Renewals are charged automatically and extend Pro; users can turn auto-renew off anytime.
 - Until step 4 is done, the app automatically falls back to the existing direct-UPI payment.
 
 \* International cards need approval from Razorpay. UPI works only for Indian bank accounts.
 
-**Google Play note:** if you publish Kharcha on Google Play, digital subscriptions must use Google Play Billing unless you enrol in Play's *User Choice Billing* programme (available in India).
+**Google Play note:** if you publish Track your Bucks on Google Play, digital subscriptions must use Google Play Billing unless you enrol in Play's *User Choice Billing* programme (available in India).

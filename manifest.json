@@ -1,6 +1,6 @@
 {
-  "name": "Kharcha — Budget & Expense Tracker",
-  "short_name": "Kharcha",
+  "name": "Track your Bucks — Budget & Expense Tracker",
+  "short_name": "TrackBucks",
   "start_url": "/kharcha/?source=app",
   "scope": "/kharcha/",
   "display": "standalone",

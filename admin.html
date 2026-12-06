@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Kharcha Pro Admin</title>
+<title>Bucks Pro Admin</title>
 <style>
 :root{--bg:#F5F5F5;--card:#fff;--text:#111111;--sub:#666666;--brand:#111111;--danger:#dc2626;--sep:#e3e9e5}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#0E0E0E;--text:#F5F5F5;--sub:#A0A0A0;--sep:#17352a}}
@@ -20,7 +20,7 @@ button.ghost{background:transparent;color:var(--brand);box-shadow:inset 0 0 0 1.
 </style>
 </head>
 <body>
-<h1>💎 Kharcha Pro — payments</h1>
+<h1>💎 Bucks Pro — payments</h1>
 <div class="sub">Match each UPI reference (UTR) with your bank / UPI app history for <b>chandushetty333@okicici</b>, then approve.</div>
 <div id="app" class="card">Loading…</div>
 <script type="module">
@@ -53,20 +53,20 @@ function draw(){const L=rows.filter(r=>tab==='all'||r.status===tab),cnt=k=>rows.
     <div class="sub">${esc(r.name)} · ${esc(r.email)}${r.payer?' · paid as “'+esc(r.payer)+'”':''}<br>${fmt(r.at)} · <b>${esc(r.status)}</b>${r.until?' · Pro till '+fmt(r.until).split(',')[0]:''}</div></div>
     <div class="acts">${r.status!=='approved'?`<button data-ok="${r.id}">Approve</button>`:''}${r.status==='pending'?`<button class="red" data-no="${r.id}">Reject</button>`:''}<button class="ghost" data-msg="${r.id}">✉️</button></div></div>`).join('')||'<div class="sub" style="padding:12px 0">Nothing here.</div>'}</div>`;
   $('#out').onclick=()=>signOut(auth);const po=$('#pushon');if(po)po.onclick=()=>pushToken(true).catch(e=>alert('Couldn’t enable push: '+e.message));
-  document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.id===b.dataset.msg);const t=prompt('Message to '+(r.name||r.email)+' — title','Message from Kharcha');if(!t)return;const m=prompt('Message text','')||'';$('#msg').textContent='Sending…';$('#msg').textContent=await tell(r.uid||r.id,t,m,'home')});$('#rf').onclick=load;document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+  document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.id===b.dataset.msg);const t=prompt('Message to '+(r.name||r.email)+' — title','Message from Track your Bucks');if(!t)return;const m=prompt('Message text','')||'';$('#msg').textContent='Sending…';$('#msg').textContent=await tell(r.uid||r.id,t,m,'home')});$('#rf').onclick=load;document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>approve(b.dataset.ok));document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>reject(b.dataset.no))}
 async function approve(id){const r=rows.find(x=>x.id===id);if(!confirm(`Approve ₹${r.amount} (UTR ${r.utr}) for ${r.email}?`))return;
   const e=await getDoc(doc(db,'entitlements',r.uid||id)),cur=e.exists()?+e.data().until||0:0,start=Math.max(cur,Date.now()),until=start+(+r.days||(r.plan==='monthly'?31:366))*864e5;
   await setDoc(doc(db,'entitlements',r.uid||id),{until,plan:r.plan,utr:r.utr,email:r.email||'',approvedAt:Date.now()});
   await updateDoc(doc(db,'proRequests',id),{status:'approved',until,decidedAt:Date.now()});
-  const res=await tell(r.uid||id,'Payment approved — you’re Pro! 🎉',`₹${r.amount} received (UTR ${r.utr}). Kharcha Pro is active till ${new Date(until).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}.`,'pro');
+  const res=await tell(r.uid||id,'Payment approved — you’re Pro! 🎉',`₹${r.amount} received (UTR ${r.utr}). Bucks Pro is active till ${new Date(until).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}.`,'pro');
   await load();$('#msg').textContent='Approved · '+res}
 async function reject(id){const r=rows.find(x=>x.id===id);const reason=prompt('Reject this payment? The user’s temporary Pro will stop.\n\nReason shown to the user (optional):','UTR not found in our account');if(reason===null)return;
   await updateDoc(doc(db,'proRequests',id),{status:'rejected',reason:reason.slice(0,140),decidedAt:Date.now()});
   const res=await tell(r.uid||id,'Payment couldn’t be verified',`We couldn’t match UTR ${r.utr} for ₹${r.amount}.${reason?' '+reason+'.':''} Please check the 12-digit UPI reference and submit again.`,'pro');
   await load();$('#msg').textContent='Rejected · '+res}
 onAuthStateChanged(auth,u=>{if(!u){$('#app').innerHTML='<button id="in">Sign in with Google</button>';$('#in').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider());return}
-  if(u.uid!==ADMIN_UID){$('#app').innerHTML='This page is only for the Kharcha owner. <button class="ghost" id="out">Log out</button>';$('#out').onclick=()=>signOut(auth);return}load()});
+  if(u.uid!==ADMIN_UID){$('#app').innerHTML='This page is only for the Track your Bucks owner. <button class="ghost" id="out">Log out</button>';$('#out').onclick=()=>signOut(auth);return}load()});
 </script>
 </body>
 </html>

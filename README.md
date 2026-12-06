@@ -1,4 +1,4 @@
-# Kharcha — monthly budget & expense tracker (iPhone web app)
+# Track your Bucks — monthly budget & expense tracker (iPhone web app)
 
 Free, offline-first budget app. No server, no login — data stays on your phone.
 
