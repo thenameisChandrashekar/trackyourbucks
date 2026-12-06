@@ -861,6 +861,32 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 .gdir button{flex:1;padding:9px 6px;border-radius:11px;font-weight:600;font-size:14px;color:var(--sub)}
 .gdir button.on{background:var(--card);color:var(--brand-ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .addwrap .seg{grid-template-columns:repeat(4,1fr)}.addwrap .seg button{font-size:14.5px;padding-left:2px;padding-right:2px}
+
+.antabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 12px}
+.antabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border-radius:16px;font-size:12.5px;font-weight:600;color:var(--sub);background:var(--card);box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-b)}
+.antabs button.on{background:var(--brand);color:#fff}.antabs button.on .gly svg{filter:brightness(0) invert(1)}
+.anactions{display:flex;gap:8px;margin-top:16px}.anactions .btn{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:6px}
+.coachcard .hc-top{display:flex;align-items:center;gap:14px}.hc-g{width:150px;flex:none}.gauge{width:100%;height:auto}
+.hc-t{min-width:0}.hc-t small{display:block;color:var(--sub);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}.hc-t b{display:block;font-size:24px;margin:2px 0 4px}.hc-t span{font-size:13.5px;color:var(--sub);line-height:1.35}
+.hc-parts{display:grid;gap:12px;margin-top:14px}.hcp-h{display:flex;align-items:center;gap:8px;margin-bottom:5px}.hcp-h b{flex:1;font-size:14.5px}.hcp-h span{font-size:13px;color:var(--sub)}.hcp small{display:block;color:var(--sub);font-size:12px;margin-top:4px}
+.ch3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;font-size:17px}.ch3 span{font-size:12px;color:var(--sub);font-weight:500}
+.tip{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--sep)}.tip:first-of-type{border-top:0;padding-top:2px}
+.tip-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 10%,transparent)}
+.tip b{display:block;font-size:15px;line-height:1.3}.tip p{margin:4px 0 0;font-size:13.5px;line-height:1.45;color:var(--sub)}.tip small{display:block;margin-top:6px;font-size:12px;color:var(--brand-ink);font-weight:600}.tip .addtag{margin-top:8px}
+.tip.mini p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.split3{display:flex;height:16px;border-radius:99px;overflow:hidden;gap:2px;background:var(--track)}.split3 i{display:block;height:100%}
+.split3 .n,.r53i i.n{background:var(--brand)}.split3 .w,.r53i i.w{background:var(--z-warn)}.split3 .s,.r53i i.s{background:var(--z-safe)}
+.r53{display:grid;gap:10px;margin-top:12px}.r53i{display:flex;align-items:center;gap:10px}.r53i i{width:12px;height:12px;border-radius:4px;flex:none}.r53i div{flex:1;min-width:0}.r53i b{display:block;font-size:14.5px}.r53i small{display:block;font-size:12px;color:var(--sub)}
+.r53i span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}.r53i span.ok{color:var(--z-safe);background:color-mix(in srgb,var(--z-safe) 14%,transparent)}.r53i span.bad{color:var(--z-danger);background:color-mix(in srgb,var(--z-danger) 12%,transparent)}
+.srates{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;margin-top:8px}.srates small{display:block;font-size:11px;color:var(--sub)}.srates b{font-size:13.5px}
+.princ{display:grid;gap:8px}.pr{border-radius:14px;background:var(--chip);padding:10px 12px}.pr summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.pr summary::-webkit-details-marker{display:none}.pr summary b{flex:1;font-size:14.5px}.pr summary em{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--brand);padding:2px 8px;border-radius:99px}
+.pr p{margin:8px 0 4px;font-size:13.5px;line-height:1.5}.pr small{color:var(--sub);font-size:11.5px}
+.cmp-in{display:grid;gap:10px}.cmp-in label{display:grid;grid-template-columns:90px 1fr 92px;align-items:center;gap:8px;font-size:13px;color:var(--sub)}.cmp-in input{width:100%;accent-color:var(--brand)}.cmp-in b{text-align:right;color:var(--text);font-size:13.5px}
+.cmp-out{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}.cmp-out div{padding:10px 4px;border-radius:14px;background:var(--chip)}.cmp-out small{display:block;font-size:11.5px;color:var(--sub)}.cmp-out b{font-size:15px}
+.earn{display:grid;gap:10px}.earn-i{display:flex;gap:12px;align-items:flex-start}.earn-i b{display:block;font-size:14.5px}.earn-i small{display:block;color:var(--sub);font-size:12.5px;line-height:1.4}
+.coachmini{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px}.coachmini .rt{flex:1;min-width:0}.coachmini small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--brand-ink)}.coachmini b{display:block;font-size:15px;margin:2px 0}.coachmini span{display:block;font-size:12.5px;color:var(--sub);line-height:1.35}
+.cm-s{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;align-content:center;border:5px solid var(--c);flex:none}.cm-s b{font-size:18px;line-height:1}.cm-s small{font-size:9px;color:var(--sub);text-transform:none;letter-spacing:0;font-weight:600}
+.sharepv{display:block;width:100%;border-radius:18px;box-shadow:var(--shadow)}
 </style>
 </head>
 <body>
@@ -1965,7 +1991,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=57;
+const APP_VER=58;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2007,7 +2033,7 @@ function recapSheet(ym){const st=stats(ym);if(!st.spent&&!st.income)return false
   ${top.length?`<div class="lab" style="margin-top:14px">Top categories</div><div class="list">${top.map(([id,v],i)=>`<div class="row">${catIco(cat(id),36)}<span class="rt"><b>${i+1}. ${esc(cat(id).name)}</b><small>${Math.round(v/st.spent*100)}% of spending</small></span><span class="amt">${inr(v)}</span></div>`).join('')}</div>`:''}
   ${big?`<p class="note">Biggest payment: ${inr(big.amount)} · ${esc(big.note||cat(big.catId).name)} on ${fmtD(big.date)}</p>`:''}
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1;margin:0" onclick="A.close();A.tab('budget')">Plan ${ymLabel(shiftYM(ym,1)).split(' ')[0]}</button><button class="btn ghost" style="flex:1;margin:0" onclick="A.shareRecap('${ym}')">${ico('chat')} Share</button></div>`);return true}
-const WHATS_NEW=[['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
+const WHATS_NEW=[['🧠','Your money coach','New Analytics with Overview, Spending, Trends and Coach: a money health score, 50/30/20 check, personal tips, compounding calculator, Excel reports and shareable summary pictures'],['🐷','Savings in entries','New “Savings” tab when adding an entry: put money into a goal or withdraw it — your account balance updates, and it isn’t counted as spending'],['💚','A fresh look','Emerald green & white across the app, with clean backgrounds and a new Get Started screen'],['🗂','Sub-categories','Add, remove and see sub-categories — Budget → Manage sub-categories, or open any category'],['🚦','Budget zones','Bars turn green (safe, up to 70%), yellow (warning, 71–90%) and red (danger, 91%+)'],['🔔','Notifications','Payment approvals, bill dues, budget alerts and more — tap the bell on Home'],['🌐','9 languages','Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Malayalam, Gujarati — Profile → Language'],['💎','Pro by UPI','Pay ₹49/month or ₹399/year with GPay, PhonePe, Paytm, CRED, MobiKwik or any UPI ID'],['➕','Faster adding','Repeat, split, tags, receipt photos, voice, quick entries, CSV import'],['🎯','Smarter budgets','Rollover, forecast, suggestions, goals, trip budgets, salary-day month'],['🏦','Loans & IOUs','EMIs, lent & borrowed, net-worth trend, archive accounts'],['🗓','Bills','Quarterly/yearly bills, autopay, upcoming payments'],['📊','Reports','Insights, comparisons, calendar heatmap, CSV export'],['🤝','Together','Split with friends and family sharing'],['🔐','Privacy & settings','Hide amounts, auto-lock timer, encrypted backups, currency, text size, streaks']];
 function whatsNewSheet(){openSheet(`<div class="grab"></div><div class="shead"><button></button><b>What’s new</b><button onclick="A.close()">Done</button></div>
   <div class="list">${WHATS_NEW.map(([e,t,d])=>`<div class="row"><span class="ic" style="font-size:24px">${e}</span><span class="rt"><b>${t}</b><small>${d}</small></span></div>`).join('')}</div>
   <button class="btn" style="margin-top:14px" onclick="A.close()">Let’s go</button>`)}
@@ -2266,6 +2292,194 @@ function vIntro(){return`<div class="intro"><div class="intro-top"><span class="
   <button class="intro-btn" onclick="A.getStarted()">Get started <span aria-hidden="true">→</span></button>
   <div class="intro-login">Private by design · no ads</div></div>`}
 
+/* ---------- Money Coach: profile, health score, advice, principles, compounding ---------- */
+const NEED_RE=/rent|emi|loan|electric|water|gas|lpg|internet|wifi|mobile|recharge|grocer|vegetable|milk|dairy|medic|pharm|doctor|hospital|health|insur|school|fees|tuition|fuel|petrol|diesel|bus|train|metro|commute|maid|cook|tax|society|maintenance|child|baby|bill/i;
+const isNeed=c=>!!(c&&(c.fixed||NEED_RE.test(c.name)));
+const fvMonthly=(m,yrs,r=12)=>{const i=r/1200,n=yrs*12;return i?m*((Math.pow(1+i,n)-1)/i)*(1+i):m*n};
+const pctS=v=>Math.round(v*100)+'%';
+function monthTotals(ym){const[f,t]=[ym+'-01',ymEnd(ym)];let inc=0,sp=0,needs=0,saveMove=0;
+  for(const x of S.txns){if(x.date<f||x.date>t)continue;
+    if(x.type==='income')inc+=x.amount;
+    else if(x.type==='expense'){sp+=x.amount;for(const p of parts(x)){const c=cat(rootCat(p.catId));if(isNeed(c))needs+=p.amount}}
+    else if(x.type==='goal'&&x.dir!=='out')saveMove+=x.amount;
+    else if(x.type==='transfer'){const to=S.accounts.find(a=>a.id===x.toAccId),fr=S.accounts.find(a=>a.id===x.accId);if(to&&(to.type==='savings'||to.type==='invest')&&!(fr&&(fr.type==='savings'||fr.type==='invest')))saveMove+=x.amount}}
+  return{ym,inc,sp,needs,wants:Math.max(0,sp-needs),saveMove}}
+function ymEnd(ym){const[y,m]=ymParts(ym);return isoDate(new Date(y,m,0))}
+function moneyProfile(){
+  const cur=curYM(),months=[1,2,3].map(i=>monthTotals(shiftYM(cur,-i))),now=monthTotals(cur);
+  const withData=months.filter(m=>m.sp||m.inc);const base=withData.length?withData:[now];
+  const dIn=+today().slice(8),dim=+ymEnd(cur).slice(8),proj=withData.length?null:{...now,sp:now.sp/Math.max(dIn,1)*dim};
+  const avg=k=>{const L=proj?[proj]:base;return L.reduce((a,m)=>a+m[k],0)/L.length};
+  const income=avg('inc')||+S.income||0,spend=avg('sp'),needs=avg('needs'),wants=avg('wants'),saveMove=avg('saveMove');
+  const savingsRate=income?Math.max(-1,(income-spend)/income):0;
+  const liquid=S.accounts.filter(a=>['bank','cash','savings'].includes(a.type)&&!a.hidden).reduce((s,a)=>s+Math.max(0,balance(a)),0);
+  const invested=S.accounts.filter(a=>a.type==='invest').reduce((s,a)=>s+Math.max(0,nwVal(a)),0);
+  const cardDue=S.accounts.filter(a=>a.type==='card').reduce((s,a)=>s+Math.max(0,balance(a)),0);
+  const loans=S.accounts.filter(a=>a.type==='loan').reduce((s,a)=>s+Math.max(0,balance(a)),0);
+  const emi=S.accounts.filter(a=>a.type==='loan').reduce((s,a)=>s+(+a.emi||0),0);
+  const emiRatio=income?emi/income:0,cushion=spend?liquid/spend:0,investRate=income?saveMove/income:0;
+  const ym=cur,bc=S.categories.filter(c=>!c.parent&&budgetFor(c,ym));const within=bc.filter(c=>catSpent(c.id,ym)<=budgetFor(c,ym)*(c.fixed?1.02:1)).length;
+  const adherence=bc.length?within/bc.length:null;
+  const cut=isoDate(new Date(Date.now()-30*864e5)),small=S.txns.filter(t=>t.type==='expense'&&t.date>=cut&&t.amount<300&&!cat(t.catId).fixed);
+  const smallTot=small.reduce((a,t)=>a+t.amount,0);
+  const older=[4,5,6].map(i=>monthTotals(shiftYM(cur,-i))).filter(m=>m.sp||m.inc);
+  const creep=older.length&&withData.length?{sp:(spend-older.reduce((a,m)=>a+m.sp,0)/older.length),inc:(income-older.reduce((a,m)=>a+m.inc,0)/older.length)}:null;
+  const wantCats={};base.forEach(m=>{const[f,t]=[m.ym+'-01',ymEnd(m.ym)];S.txns.forEach(x=>{if(x.type!=='expense'||x.date<f||x.date>t)return;parts(x).forEach(p=>{const r=rootCat(p.catId),c=cat(r);if(!isNeed(c))wantCats[r]=(wantCats[r]||0)+p.amount/base.length})})});
+  const topWant=Object.entries(wantCats).sort((a,b)=>b[1]-a[1])[0];
+  let wkd=0,wkdN=0,wk=0,wkN=0;S.txns.filter(t=>t.type==='expense'&&t.date>=isoDate(new Date(Date.now()-60*864e5))&&!cat(t.catId).fixed).forEach(t=>{const d=new Date(t.date+'T00:00:00').getDay();if(d===0||d===6){wkd+=t.amount}else wk+=t.amount});
+  const weekendHeavy=wkd/(2/7)>1.4*(wk/(5/7))&&wkd>2000;
+  return{income,spend,needs,wants,saveMove,savingsRate,liquid,invested,cardDue,loans,emi,emiRatio,cushion,investRate,adherence,small:small.length,smallTot,creep,topWant,weekendHeavy,hasData:!!(withData.length||now.sp||now.inc),months:base.length,now}}
+function healthScore(P){
+  const clamp=v=>Math.max(0,Math.min(1,v));
+  const parts=[
+    ['Savings rate','piggy',clamp(P.savingsRate/.25),P.income?pctS(Math.max(0,P.savingsRate))+' of income':'add income','Aim to keep 20–30% of every rupee you earn.'],
+    ['Safety cushion','vault',clamp(P.cushion/6),P.cushion.toFixed(1)+' months','Six months of expenses in bank or savings.'],
+    ['Debt load','card',P.income?clamp(1-(P.emiRatio-.1)/.3)*(P.cardDue>P.income*.3?.6:1):1,P.emi?pctS(P.emiRatio)+' to EMIs':P.cardDue?inr(P.cardDue)+' on cards':'no EMIs','Keep EMIs under 30% of income; clear cards in full.'],
+    ['Budget discipline','target',P.adherence==null?.5:P.adherence,P.adherence==null?'no budgets set':pctS(P.adherence)+' within budget','Stay inside the budgets you set.'],
+    ['Investing habit','trend',clamp(P.investRate/.15),pctS(P.investRate)+' invested','Put 10–15% into savings & investments every month.']];
+  const score=Math.round(parts.reduce((a,p)=>a+p[2]*20,0));
+  const label=score>=80?'Excellent':score>=60?'Good':score>=40?'Fair':'Needs care';
+  return{score,label,parts}}
+function gaugeSVG(score,col){const r=70,c=Math.PI*r,v=Math.max(0,Math.min(100,score))/100;
+  return`<svg viewBox="0 0 180 104" class="gauge" aria-label="Money health ${score} of 100"><path d="M20 94a70 70 0 0 1 140 0" fill="none" stroke="var(--track)" stroke-width="14" stroke-linecap="round"/><path d="M20 94a70 70 0 0 1 140 0" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c*v} ${c}"/><text x="90" y="78" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor">${score}</text><text x="90" y="97" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">out of 100</text></svg>`}
+const zoneCol=s=>s>=60?'var(--z-safe)':s>=40?'var(--z-warn)':'var(--z-danger)';
+function healthCardHTML(P,H,compact){
+  return`<div class="card coachcard pdf-block"><div class="hc-top"><div class="hc-g" style="color:var(--text)">${gaugeSVG(H.score,zoneCol(H.score))}</div><div class="hc-t"><small>Money health score</small><b style="color:${zoneCol(H.score)}">${H.label}</b><span>${H.score>=80?'You are building real wealth. Keep going!':H.score>=60?'Solid habits. A few tweaks will make you stronger.':H.score>=40?'You are on your way — focus on the top tip below.':'Small steps now will change everything. Start with one tip.'}</span></div></div>
+  ${compact?'':`<div class="hc-parts">${H.parts.map(([n,ic,v,val,why])=>`<div class="hcp"><div class="hcp-h">${ico(ic,18)}<b>${n}</b><span>${val}</span></div><div class="bar"><i class="${v>=.7?'safe':v>=.4?'warn':'danger'}" style="width:${Math.max(4,v*100)}%"></i></div><small>${why}</small></div>`).join('')}</div>`}</div>`}
+function rule503020HTML(P){if(!P.income)return'';const n=P.needs/P.income,w=P.wants/P.income,s=Math.max(0,1-n-w);
+  const seg=(v,cls,l)=>`<i class="${cls}" style="width:${Math.max(0,Math.min(1,v))*100}%" data-tip="${l}: ${pctS(v)}"></i>`;
+  return`<div class="card viz pdf-block"><h3>Needs · Wants · Savings <span>50 / 30 / 20 rule</span></h3>
+  <div class="split3">${seg(n,'n','Needs')}${seg(w,'w','Wants')}${seg(s,'s','Savings')}</div>
+  <div class="r53">${[['n','Needs',n,.5,'rent, bills, groceries, health, travel to work'],['w','Wants',w,.3,'food delivery, shopping, outings, fun'],['s','Savings',s,.2,'what is left to save and invest']].map(([k,l,v,t,d])=>`<div class="r53i"><i class="${k}"></i><div><b>${l} ${pctS(v)}</b><small>target ${pctS(t)} · ${d}</small></div><span class="${(k==='s'?v>=t:v<=t)?'ok':'bad'}">${(k==='s'?v>=t:v<=t)?'On track':k==='s'?'Below':'Above'}</span></div>`).join('')}</div>
+  <div class="tipline">Monthly averages from your last ${P.months} month${P.months>1?'s':''}: income ${inr(P.income)}, spending ${inr(P.spend)}.</div></div>`}
+function coachTips(P){const T=[],add=(o)=>T.push(o);const yr=v=>inr(Math.round(v*12));
+  if(!P.hasData)return[{p:0,ic:'sprout',t:'Start with one week of tracking',b:'Log every payment for 7 days. Awareness alone usually cuts spending by 10–15%.',src:'Psychology of Money',act:['Add an entry','A.add()']}];
+  if(!P.income)add({p:100,ic:'income',t:'Add your income',b:'Your coach needs your take-home pay to measure savings rate and give advice that fits you.',act:['Log income',"A.add({type:'income'})"]});
+  if(P.cardDue>0)add({p:95,ic:'card',t:`Clear ${inr(P.cardDue)} on credit cards in full`,b:'Card interest runs about 36–42% a year — no investment beats that. Pay the full bill, not the minimum, before the due date.',src:'Rich Dad Poor Dad · liabilities take money out of your pocket',act:['See accounts',"A.tab('accounts')"]});
+  if(P.income&&P.savingsRate<.2){const tgt=Math.round(P.income*.2/100)*100;add({p:90,ic:'piggy',t:`Pay yourself first: ${inr(tgt)} on salary day`,b:`You save ${pctS(Math.max(0,P.savingsRate))} today. Move ${inr(tgt)} (20%) to savings the day salary arrives — then spend what remains. In 10 years at 12% that grows to about ${inr(Math.round(fvMonthly(tgt,10)))}.`,src:'Rich Dad Poor Dad · Psychology of Money',act:['Make it a goal',"A.coachGoal('Pay myself first',"+tgt*12+")"]})}
+  if(P.spend&&P.cushion<6){const tgt=Math.round(P.spend*6/1000)*1000,gap=Math.max(0,tgt-P.liquid);if(gap>0)add({p:P.cushion<3?88:60,ic:'vault',t:`Build a ${inr(tgt)} safety cushion`,b:`You have about ${P.cushion.toFixed(1)} months of expenses set aside. Six months gives you room for error — a job change, a hospital bill — without debt. Saving ${inr(Math.ceil(gap/12/100)*100)}/month gets you there in a year.`,src:'Psychology of Money · leave room for error',act:['Create goal',"A.coachGoal('Emergency fund',"+tgt+")"]})}
+  if(P.income&&P.emiRatio>.3)add({p:85,ic:'loan',t:`EMIs take ${pctS(P.emiRatio)} of your income`,b:'Above 30% leaves little room to save. Avoid new loans, and put any bonus towards the highest-interest loan first.',src:'Rich Dad Poor Dad · buy assets, not liabilities'});
+  if(P.income&&P.wants/P.income>.3&&P.topWant){const c=cat(P.topWant[0]),cut=Math.round(P.topWant[1]*.2/50)*50;if(cut>0)add({p:75,ic:'scale',t:`Trim ${c.name} by 20%`,b:`Wants are ${pctS(P.wants/P.income)} of income (target 30%). ${c.name} is your biggest want at ${inr(P.topWant[1])}/month. Cutting ${inr(cut)} a month = ${yr(cut)} a year, or ${inr(Math.round(fvMonthly(cut,10)))} in 10 years if invested.`,src:'Psychology of Money · wealth is what you don’t spend',act:['Set a budget',"A.editCat('"+c.id+"')"]})}
+  if(P.small>=15)add({p:65,ic:'coffee',t:`${P.small} small payments added up to ${inr(P.smallTot)}`,b:`Payments under ₹300 in the last 30 days. Small leaks sink big ships — that pace is ${yr(P.smallTot)} a year. Try a weekly “small spends” limit.`,src:'Classic money habit'});
+  if(P.creep&&P.creep.sp>0&&P.creep.sp>P.creep.inc*.5&&P.creep.sp>1000)add({p:70,ic:'trend',t:'Watch lifestyle creep',b:`Your spending rose about ${inr(Math.round(P.creep.sp))}/month versus three months earlier${P.creep.inc>0?`, faster than your income (+${inr(Math.round(P.creep.inc))})`:''}. When income grows, keep your lifestyle flat and save the raise.`,src:'Psychology of Money · knowing when you have enough'});
+  if(P.weekendHeavy)add({p:50,ic:'cal',t:'Weekends cost you the most',b:'Your weekend days cost much more than weekdays. Plan one free activity each weekend and set a weekend cash limit.',src:'Spending awareness'});
+  if(P.cushion>=3&&P.investRate<.1&&P.income){const m=Math.round(P.income*.1/500)*500;add({p:72,ic:'sprout',t:`Start a ${inr(m)}/month SIP`,b:`Your cushion is in place — now let compounding work. ${inr(m)} a month at 12% becomes about ${inr(Math.round(fvMonthly(m,10)))} in 10 years and ${inr(Math.round(fvMonthly(m,20)))} in 20. Time in the market matters more than timing.`,src:'Psychology of Money · compounding needs time'})}
+  if(P.adherence==null)add({p:55,ic:'target',t:'Give every rupee a job',b:'Set a budget for your top 5 categories. A written plan with numbers turns wishes into results.',src:'Think and Grow Rich · a definite goal and a plan',act:['Suggest budgets','A.suggest()']});
+  if(P.income&&P.savingsRate>=.3)add({p:40,ic:'trophy',t:`Great job — you save ${pctS(P.savingsRate)}`,b:'You are ahead of most people. Next: raise your goal by 10%, invest the extra, and keep your cushion topped up.',src:'Keep going'});
+  add({p:30,ic:'grad',t:'Grow your income, not just your savings',b:'There is a limit to cutting costs but none to earning. Spend 30 minutes a day learning a paid skill, ask for a raise with your results, or start a small side income — then save most of the extra.',src:'Think and Grow Rich · Rich Dad Poor Dad'});
+  add({p:20,ic:'lamp',t:'Write one money goal with a date',b:'Example: “₹5 lakh saved by Dec 2027.” Read it every week and log progress here. A clear goal makes daily choices easy.',src:'Think and Grow Rich · desire, faith and a plan',act:['Create goal','A.newGoal()']});
+  return T.sort((a,b)=>b.p-a.p)}
+function tipHTML(t,mini){return`<div class="tip ${mini?'mini':''} pdf-block"><span class="tip-ic">${ico(t.ic,22)}</span><div class="rt"><b>${esc(t.t)}</b><p>${esc(t.b)}</p>${t.src&&!mini?`<small>💡 ${esc(t.src)}</small>`:''}${t.act&&!mini?`<button class="addtag" onclick="${t.act[1]}">${esc(t.act[0])}</button>`:''}</div></div>`}
+const PRINCIPLES=[
+ ['piggy','Pay yourself first','Save the moment money arrives, before bills and wants. Spending what is left — not saving what is left — is how savers are made.','Rich Dad Poor Dad'],
+ ['vault','Leave room for error','Life throws surprises. A cash cushion lets you survive bad luck without selling investments or borrowing.','The Psychology of Money'],
+ ['briefcase','Buy assets, not liabilities','An asset puts money in your pocket (savings, investments, skills). A liability takes it out (loans for gadgets, car upgrades). Grow the first column.','Rich Dad Poor Dad'],
+ ['sprout','Let compounding work','Small amounts invested early and left alone grow into large sums. Time is the most powerful ingredient — start now, stay patient.','The Psychology of Money'],
+ ['scale','Know what is enough','Wealth is the money you don’t spend. When income rises, keep your lifestyle steady and let the gap become freedom.','The Psychology of Money'],
+ ['target','Have a definite goal and a plan','Decide exactly how much, by when, and what you will do each month. Write it down and review it often.','Think and Grow Rich'],
+ ['grad','Invest in your own learning','Your skills are your biggest asset. Learning to sell, communicate and manage money raises your earning power for life.','Rich Dad Poor Dad · Think and Grow Rich'],
+ ['repeat','Make it automatic and keep going','Good habits beat good intentions. Automate savings, track every week, and persist through slow months.','Think and Grow Rich']];
+function principlesHTML(){const i=(+today().replace(/-/g,''))%PRINCIPLES.length;
+  return`<div class="card pdf-block"><h3 class="ch3">Money principles <span>timeless ideas, in plain words</span></h3><div class="princ">${PRINCIPLES.map(([ic,t,b,src],k)=>`<details class="pr" ${k===i?'open':''}><summary>${ico(ic,20)}<b>${t}</b>${k===i?'<em>Today</em>':''}</summary><p>${b}</p><small>From the ideas in ${src}</small></details>`).join('')}</div></div>`}
+function compoundHTML(){const m=ui.cm||5000,y=ui.cy||15,r=ui.cr||12,fv=fvMonthly(m,y,r),inv=m*12*y;
+  const pts=[];for(let k=1;k<=y;k++)pts.push([k,m*12*k,fvMonthly(m,k,r)]);const mx=pts[pts.length-1][2]||1,W=320,H=120,bw=Math.max(3,W/y-3);
+  const bars=pts.map(([k,a,v],i)=>{const x=i*(W/y),h1=a/mx*H,h2=v/mx*H;return`<rect x="${x}" y="${H-h2}" width="${bw}" height="${h2}" rx="2" fill="var(--z-safe)" opacity=".45" data-tip="Year ${k}: ${inr(Math.round(v))}"/><rect x="${x}" y="${H-h1}" width="${bw}" height="${h1}" rx="2" fill="var(--brand)"/>`}).join('');
+  return`<div class="card pdf-block" id="cmpd"><h3 class="ch3">Compounding calculator <span>see your money grow</span></h3>
+  <div class="cmp-in"><label>Every month<input type="range" min="500" max="100000" step="500" value="${m}" oninput="A.cmp('cm',this.value,1)" onchange="A.cmp('cm',this.value)"><b>${inr(m)}</b></label>
+  <label>For<input type="range" min="1" max="40" value="${y}" oninput="A.cmp('cy',this.value,1)" onchange="A.cmp('cy',this.value)"><b>${y} years</b></label>
+  <label>Return<input type="range" min="4" max="15" value="${r}" oninput="A.cmp('cr',this.value,1)" onchange="A.cmp('cr',this.value)"><b>${r}% a year</b></label></div>
+  <div class="cmp-out"><div><small>You put in</small><b>${inr(Math.round(inv))}</b></div><div><small>Growth</small><b class="pos">${inr(Math.round(fv-inv))}</b></div><div><small>You'll have</small><b>${inr(Math.round(fv))}</b></div></div>
+  <svg viewBox="0 0 ${W} ${H}" class="vz" style="margin-top:8px">${bars}</svg><div class="splitleg"><span><i class="sw2" style="background:var(--brand)"></i>Your money</span><span><i class="sw2" style="background:var(--z-safe);opacity:.45"></i>Growth</span></div>
+  <div class="tipline">Illustration only — real returns vary. Equity funds have historically returned ~10–12% over long periods; FDs ~6–7%.</div></div>`}
+function earnMoreHTML(){return`<div class="card pdf-block"><h3 class="ch3">Earn more <span>ideas to grow your income</span></h3><div class="earn">${[
+  ['grad','Learn one paid skill','Excel, design, coding, sales, writing or a trade — 30 minutes a day for 6 months.'],
+  ['briefcase','Ask for a raise','Note your results each month. Ask with numbers once a year.'],
+  ['laptop','Freelance on weekends','Offer the skill you already use at work to small businesses.'],
+  ['gift','Sell what you don’t use','Turn clutter into cash and stop buying things you won’t use.'],
+  ['sprout','Invest the extra','Every new rupee earned: save at least half before lifestyle catches up.']].map(([ic,t,b])=>`<div class="earn-i">${ico(ic,22)}<div><b>${t}</b><small>${b}</small></div></div>`).join('')}</div></div>`}
+function trend6HTML(T){const cur=curYM(),M=[5,4,3,2,1,0].map(i=>monthTotals(shiftYM(cur,-i)));if(!M.some(m=>m.sp||m.inc))return'';
+  const W=340,H=170,L=40,Tp=10,B=22,ih=H-Tp-B,iw=W-L-6,mx=niceMax(Math.max(1,...M.map(m=>Math.max(m.inc,m.sp)))),step=iw/6,bw=Math.min(16,step*.32),y=v=>Tp+ih-v/mx*ih;
+  let g='';[0,.5,1].forEach(f=>{const yy=y(mx*f);g+=`<line x1="${L}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="${T.grid}"/><text x="${L-6}" y="${yy+3.5}" text-anchor="end" font-size="10" fill="${T.sub}">${shortInr(mx*f)}</text>`});
+  let b='',pts=[];M.forEach((m,i)=>{const x=L+i*step+step/2;b+=`<rect x="${x-bw-1}" y="${y(m.inc)}" width="${bw}" height="${Tp+ih-y(m.inc)}" rx="3" fill="var(--z-safe)" data-tip="${ymLabel(m.ym)} income: ${inr(m.inc)}"/><rect x="${x+1}" y="${y(m.sp)}" width="${bw}" height="${Tp+ih-y(m.sp)}" rx="3" fill="${T.bar}" data-tip="${ymLabel(m.ym)} spent: ${inr(m.sp)}"/><text x="${x}" y="${H-6}" text-anchor="middle" font-size="10" fill="${T.sub}">${ymLabel(m.ym).slice(0,3)}</text>`;
+    if(m.inc)pts.push(`${m.inc?Math.round((m.inc-m.sp)/m.inc*100):0}%`)});
+  return`<div class="card viz pdf-block"><h3>Income vs spending <span>last 6 months</span></h3><svg class="vz" viewBox="0 0 ${W} ${H}">${g}${b}</svg>
+  <div class="splitleg"><span><i class="sw2" style="background:var(--z-safe)"></i>Income</span><span><i class="sw2" style="background:${T.bar}"></i>Spending</span></div>
+  <div class="srates">${M.map(m=>`<div><small>${ymLabel(m.ym).slice(0,3)}</small><b class="${m.inc&&m.inc>=m.sp?'pos':m.inc?'over':''}">${m.inc?Math.round((m.inc-m.sp)/m.inc*100)+'%':'—'}</b></div>`).join('')}</div><div class="tipline">Bottom row: savings rate each month.</div></div>`}
+function smallSpendsHTML(R){const sm=R.ex.filter(t=>t.amount<300&&!cat(t.catId).fixed);if(sm.length<5)return'';const tot=sm.reduce((a,t)=>a+t.amount,0),perDay=tot/R.days;
+  return`<div class="card viz pdf-block"><h3>Small spends <span>under ₹300</span></h3><div class="kpis" style="margin:0"><div class="kpi"><small>Payments</small><b>${sm.length}</b></div><div class="kpi"><small>Total</small><b>${inr(tot)}</b></div><div class="kpi"><small>Yearly pace</small><b class="over">${inr(Math.round(perDay*365))}</b></div></div><div class="tipline">Tea, snacks, small orders — little leaks that add up. A weekly limit keeps them in check.</div></div>`}
+/* ---------- Excel (.xlsx) export: tiny zip writer, no library ---------- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const[name,str]of files){const nb=enc.encode(name),db=enc.encode(str),cr=crc32(db);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(8,0,true);h.setUint32(14,cr,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,db);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,cr,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+db.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+function xlsxSheet(rows,widths,styleOf){const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+  const body=rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=col(ci)+(ri+1),st=styleOf?styleOf(ri,ci,v):0;if(v==null||v==='')return st?`<c r="${ref}" s="${st}"/>`:'';
+    return typeof v==='number'&&isFinite(v)?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('');
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`}
+function buildXLSX(from,to){const R=analyze(from,to),P=moneyProfile(),H=healthScore(P),tips=coachTips(P).slice(0,6);
+  const hdr=(ri)=>ri===0?1:0,money=(ri,ci,v)=>ri===0?1:typeof v==='number'?2:0;
+  const sum=[['Kharcha report',''],['Period',`${fmtD(from)} – ${fmtD(to)}`],['Spent',R.spent],['Income',R.income],[R.income>=R.spent?'Saved':'Overspent',Math.abs(R.income-R.spent)],['Savings rate',R.income?Math.round((R.income-R.spent)/R.income*1000)/10+'%':'—'],['Monthly bills',R.bills],['Daily spending',R.daily],['Average per day',Math.round(R.spent/R.days*100)/100],['Payments',R.ex.length],['',''],['Money health score',H.score+' / 100 · '+H.label],...H.parts.map(p=>['  '+p[0],p[3]]),['',''],['Coach tips',''],...tips.map(t=>['• '+t.t,t.b])];
+  const tx=[['Date','Type','Amount','Category','Sub-category','Account','To / Goal','Note','Tags'],...R.tx.slice().sort((a,b)=>a.date<b.date?-1:1).map(t=>{const c=t.type==='expense'?cat(t.catId):null,r=c&&c.parent?cat(c.parent):c;
+    return[t.date,t.type==='goal'?'savings':t.type,t.type==='expense'||(t.type==='goal'&&t.dir!=='out')?-t.amount:t.amount,r?r.name:'',c&&c.parent?c.name:'',acc(t.accId).name,t.goalId?(goalOf(t.goalId)||{name:'Goal'}).name:t.toAccId?acc(t.toAccId).name:'',t.note||'',(t.tags||[]).map(x=>'#'+x).join(' ')]})];
+  const cats=[['Category','Type','Spent','Share','Budget (this month)'],...Object.entries(R.byCat).sort((a,b)=>b[1]-a[1]).map(([id,v])=>{const c=cat(id);return[c.name,c.fixed?'Monthly bill':isNeed(c)?'Need':'Want',v,R.spent?Math.round(v/R.spent*1000)/10+'%':'',budgetFor(c,curYM())||'']})];
+  const mon=[['Month','Income','Spent','Needs','Wants','Saved / invested','Savings rate'],...[5,4,3,2,1,0].map(i=>monthTotals(shiftYM(curYM(),-i))).map(m=>[ymLabel(m.ym),m.inc,m.sp,m.needs,m.wants,m.saveMove,m.inc?Math.round((m.inc-m.sp)/m.inc*1000)/10+'%':''])];
+  const sheets=[['Summary',sum,[34,60],(ri,ci,v)=>ri===0?1:ci===1&&typeof v==='number'?2:ci===0&&!String(v).startsWith(' ')&&!String(v).startsWith('•')&&v?3:0],['Transactions',tx,[12,10,14,22,18,18,18,30,16],money],['Categories',cats,[26,14,14,10,18],money],['Last 6 months',mon,[16,14,14,14,14,16,13],money]];
+  const st=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;₹&quot;#,##0.00;[Red]-&quot;₹&quot;#,##0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B5D4B"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="2" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${s[0]}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',st],...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,xlsxSheet(s[1],s[2],s[3])])];
+  return zipStore(files)}
+async function shareBlob(name,blob){const f=new File([blob],name,{type:blob.type});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Downloaded '+name)}
+/* ---------- share summary as a picture ---------- */
+function summaryCanvas(from,to){const R=analyze(from,to),P=moneyProfile(),H=healthScore(P),W=1080,Hh=1350,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
+  const EM='#0B5D4B',font=(w,s)=>`${w} ${s}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
+  const rr=(x,y,w,h,r,fill)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fillStyle=fill;g.fill()};
+  g.fillStyle='#F4F8F6';g.fillRect(0,0,W,Hh);rr(40,40,W-80,420,48,EM);
+  g.fillStyle='#fff';g.font=font(700,40);g.fillText('Kharcha',90,120);g.font=font(500,30);g.globalAlpha=.85;g.fillText(`${fmtD(from)} – ${fmtD(to)}`,90,165);g.globalAlpha=1;
+  g.font=font(500,30);g.globalAlpha=.85;g.fillText('Spent',90,250);g.globalAlpha=1;g.font=font(800,92);g.fillText(inr(R.spent),90,340);
+  const saved=R.income-R.spent;g.font=font(600,32);g.fillText(`Income ${inr(R.income)}   ·   ${saved>=0?'Saved':'Over'} ${inr(Math.abs(saved))}${R.income?` (${Math.round(Math.abs(saved)/R.income*100)}%)`:''}`,90,410);
+  // score ring
+  const cx=W-190,cy=250,r=95;g.lineWidth=22;g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke();g.strokeStyle='#fff';g.lineCap='round';g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*H.score/100);g.stroke();
+  g.textAlign='center';g.font=font(800,64);g.fillText(H.score,cx,cy+18);g.font=font(600,24);g.fillText(H.label,cx,cy+r+52);g.textAlign='left';
+  // categories
+  rr(40,500,W-80,560,40,'#FFFFFF');g.fillStyle='#0A2B23';g.font=font(700,38);g.fillText('Where the money went',90,575);
+  const cats=Object.entries(R.byCat).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=cats.length?cats[0][1]:1;
+  cats.forEach(([id,v],i)=>{const y=640+i*68;g.fillStyle='#0A2B23';g.font=font(600,30);g.fillText(cat(id).name.slice(0,22),90,y+10);g.textAlign='right';g.fillText(inr(v),W-90,y+10);g.textAlign='left';
+    rr(90,y+24,W-180,14,7,'#E7F0ED');rr(90,y+24,Math.max(14,(W-180)*v/mx),14,7,EM)});
+  if(!cats.length){g.font=font(500,30);g.fillStyle='#5B716B';g.fillText('No spending in this period.',90,650)}
+  // tip
+  const tip=coachTips(P)[0];rr(40,1090,W-80,200,40,'#E7F0ED');g.fillStyle=EM;g.font=font(700,30);g.fillText('💡 '+(tip?tip.t:'Keep tracking every rupee').slice(0,46),90,1160);
+  g.fillStyle='#0A2B23';g.font=font(500,26);const words=(tip?tip.b:'').split(' ');let line='',y=1205,n=0;for(const w of words){if(g.measureText(line+w).width>W-180){g.fillText(line,90,y);y+=36;line='';if(++n>=2)break}line+=w+' '}if(n<2)g.fillText(line,90,y);
+  g.fillStyle='#5B716B';g.font=font(500,22);g.textAlign='center';g.fillText('Tracked with Kharcha · private money tracker',W/2,Hh-24);g.textAlign='left';
+  return c}
+function shareSheet(){const[f,t]=rangeOf(ui.range),cv=summaryCanvas(f,t);ui.shareCv=cv;
+  openSheet(`<div class="grab"></div><div class="shead"><button></button><b>Share summary</b><button onclick="A.close()">Done</button></div>
+  <img class="sharepv" src="${cv.toDataURL('image/png')}" alt="Summary picture">
+  <button class="btn" style="margin-top:12px" onclick="A.shareImg()">${ico('share2')} Share picture</button>
+  <button class="btn ghost" onclick="A.shareText()">${ico('chat')} Share as text</button>
+  <p class="note">Great for WhatsApp, Instagram stories or your family group.</p>`)}
+function exportSheet(){const[f,t]=rangeOf(ui.range);
+  openSheet(`<div class="grab"></div><div class="shead"><button></button><b>Download report</b><button onclick="A.close()">Done</button></div>
+  <p class="note" style="margin-top:0">${fmtD(f)} – ${fmtD(t)}</p>
+  <div class="list">
+   <button class="row" onclick="A.close();A.pdf()">${kIcon('filetext',40)}<span class="rt"><b>PDF report</b><small>Charts, money health score, coach tips and every entry — ready to print or send</small></span><span class="schev">›</span></button>
+   <button class="row" onclick="A.xlsx()">${kIcon('sheet',40)}<span class="rt"><b>Excel workbook (.xlsx)</b><small>4 sheets: Summary, Transactions, Categories, Last 6 months</small></span><span class="schev">›</span></button>
+   <button class="row" onclick="A.csvRange()">${kIcon('json',40)}<span class="rt"><b>CSV file</b><small>Plain list of entries for any app</small></span><span class="schev">›</span></button>
+   <button class="row" onclick="A.close();A.shareSummary()">${kIcon('share2',40)}<span class="rt"><b>Summary picture</b><small>A beautiful one-page card to share</small></span><span class="schev">›</span></button></div>`)}
+function coachHomeCardHTML(){if(!S.setup)return'';const P=moneyProfile();if(!P.hasData)return'';const H=healthScore(P),t=coachTips(P)[0];
+  return`<button class="card coachmini" onclick="A.coach()"><div class="cm-l"><div class="cm-s" style="--c:${zoneCol(H.score)}"><b>${H.score}</b><small>health</small></div></div><div class="rt"><small>Your money coach</small><b>${esc(t.t)}</b><span>${esc(t.b.split('. ')[0])}.</span></div><span class="schev">›</span></button>`}
+
 /* ---------- rendering ---------- */
 function render(){
   _bc.clear();
@@ -2321,7 +2535,7 @@ function vHome(){
     </div>
     <div class="stats3"><div>Daily budget<b>${inr(st.varBudget)}</b></div><div>Spent<b>${inr(st.varSpent)}</b></div><div>Per day<b>${inr(st.varBudget/dim)}</b></div></div>
   </div>
-  ${isCur?streakHTML()+installCardHTML():''}
+  ${isCur?coachHomeCardHTML()+streakHTML()+installCardHTML():''}
   ${billsSection(ym,st)}
   <h2>Daily spending <button onclick="A.tab('budget')">See all</button></h2>
   <div class="list">${cats.length?cats.map(c=>catCard(c,st.byCat[c.id]||0)).join(''):`<div class="empty">Set daily-spending budgets in the Budget tab.</div>`}</div>
@@ -2791,7 +3005,7 @@ function donutSVG(items,T,total){
       :`<path d="${arc(a0,a1)}" fill="${it.color}" stroke="${T.surface}" stroke-width="2" data-tip="${esc(it.name)}: ${inr(it.v)} (${Math.round(it.v/total*100)}%)"/>`;a0=a1});
   return`<svg class="vz donut" viewBox="0 0 180 180" role="img" aria-label="Spending by category">${paths}<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="11" fill="${T.sub}">Total spent</text><text x="${cx}" y="${cy+15}" text-anchor="middle" font-size="17" font-weight="700" fill="${T.text}">${shortInr(total)}</text></svg>`;
 }
-function reportHTML(from,to,mode,forPdf){
+function reportHTML(from,to,mode,forPdf,sec){sec=sec||'all';const on=k=>sec==='all'||sec===k;
   const T=VT[mode],R=analyze(from,to),saved=R.income-R.spent,P=analyze(...prevRange(from,to));
   const kpi=(l,v,sub,cls='')=>`<div class="kpi pdf-block"><small>${l}</small><b class="${cls}">${v}</b>${sub?`<span>${sub}</span>`:''}</div>`;
   if(!R.ex.length&&!R.inc.length)return`${forPdf?pdfHead(from,to):''}<div class="card empty">No entries between ${fmtD(from)} and ${fmtD(to)}.</div>`;
@@ -2814,36 +3028,45 @@ function reportHTML(from,to,mode,forPdf){
   const txTable=forPdf?`<h3 class="pdf-block">All transactions</h3><table class="txt"><tr class="pdf-block"><th>Date</th><th>Details</th><th>Account</th><th style="text-align:right">Amount</th></tr>${R.tx.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)).map(t=>{
       const d=t.type==='expense'?`${catIco(cat(t.catId),16)} ${esc(t.note||cat(t.catId).name)}`:t.type==='income'?`${kIcon('wallet',16)} ${esc(t.note||'Income')}`:`${kIcon('swap',16)} ${esc((t.note||'Transfer')+' → '+acc(t.toAccId).name)}`;
       return`<tr class="pdf-block"><td>${ddmm(t.date)}-${t.date.slice(2,4)}</td><td>${d}</td><td>${esc(acc(t.accId).name)}</td><td style="text-align:right" class="${t.type==='income'?'pos':''}">${t.type==='expense'?'−':t.type==='income'?'+':''}${inr(t.amount)}</td></tr>`}).join('')}</table>`:'';
+  const MP=moneyProfile(),MH=healthScore(MP),tips=coachTips(MP);
   return`${forPdf?pdfHead(from,to):''}
-  <div class="kpis">${kpi('Spent',inr(R.spent),`${R.ex.length} payments`)}${kpi('Income',inr(R.income),R.inc.length?`${R.inc.length} credits`:'none logged','pos')}
+  ${on('overview')?`<div class="kpis">${kpi('Spent',inr(R.spent),`${R.ex.length} payments`)}${kpi('Income',inr(R.income),R.inc.length?`${R.inc.length} credits`:'none logged','pos')}
     ${kpi(saved>=0?'Saved':'Overspent',inr(Math.abs(saved)),R.income?`${Math.round(Math.abs(saved)/R.income*100)}% of income`:'',saved>=0?'pos':'over')}${kpi('Average per day',inr(R.spent/R.days),`${R.days} days`)}</div>
-  ${insightsHTML(R,P,from,to)}
-  <div class="card viz pdf-block"><h3>${R.monthly?'Spending by month':'Daily spending by day'} <span>${R.monthly?'bills + daily':'bills excluded'}</span></h3>
+${healthCardHTML(MP,MH,!forPdf)}${rule503020HTML(MP)}<div class="card pdf-block"><h3 class="ch3">Your coach says <span>${forPdf?'top tips':'top 3 · see Coach for more'}</span></h3>${tips.slice(0,forPdf?5:3).map(t=>tipHTML(t,!forPdf)).join('')}${forPdf?'':`<button class="linkbtn" onclick="A.anTab('coach')">Open your money coach ›</button>`}</div>
+  ${insightsHTML(R,P,from,to)}`:''}
+  ${on('trends')?`  <div class="card viz pdf-block"><h3>${R.monthly?'Spending by month':'Daily spending by day'} <span>${R.monthly?'bills + daily':'bills excluded'}</span></h3>
     ${R.monthly?`<div class="splitleg row"><span><i class="sw2" style="background:${T.bar}"></i>Daily spending</span><span><i class="sw2" style="background:${T.bills}"></i>Monthly bills</span></div>`:''}
     ${barChartSVG(R.buckets,T,R.monthly?0:R.daily/R.days,R.monthly)}
     <div class="tipline">${R.monthly?'Tap a bar to see the amount.':'Rent, EMIs and other monthly bills are left out so normal days stay readable. Dashed line = average per day. Tap a bar for the amount.'}</div></div>
-  <div class="card viz pdf-block"><h3>Where your money went</h3><div class="donutwrap">${donutSVG(items,T,R.spent)}<table class="legend">${legend}</table></div><div class="tipline">${forPdf?'':'Tap a row to see that category’s 12-month trend and entries.'}</div></div>
+${trend6HTML(T)}${R.monthly?cashflowHTML(from,to,T):''}${weekdayHTML(R,T)}${heatmapHTML(R,T)}`:''}
+  ${on('spend')?`  <div class="card viz pdf-block"><h3>Where your money went</h3><div class="donutwrap">${donutSVG(items,T,R.spent)}<table class="legend">${legend}</table></div><div class="tipline">${forPdf?'':'Tap a row to see that category’s 12-month trend and entries.'}</div></div>
   <div class="card viz pdf-block"><h3>Monthly bills vs daily spending</h3>
     <div class="split"><i style="width:${billsPct}%;background:${T.bills}" data-tip="Monthly bills: ${inr(R.bills)}"></i><i style="width:${100-billsPct}%;background:${T.bar}" data-tip="Daily spending: ${inr(R.daily)}"></i></div>
     <div class="splitleg"><span><i class="sw2" style="background:${T.bills}"></i>Monthly bills <b>${inr(R.bills)}</b> · ${Math.round(billsPct)}%</span><span><i class="sw2" style="background:${T.bar}"></i>Daily spending <b>${inr(R.daily)}</b> · ${Math.round(100-billsPct)}%</span></div></div>
-  ${compareHTML(R,P,T)}${R.monthly?cashflowHTML(from,to,T):''}${weekdayHTML(R,T)}${heatmapHTML(R,T)}${tagsHTML(R)}
-  ${oneMonth?`<div class="card viz pdf-block"><h3>Budget vs actual <span>${ymLabel(ym)}</span></h3>${bva}<div class="tipline">The line on each bar marks the budget.</div></div>`:''}
-  <div class="card viz pdf-block"><h3>By payment method</h3>${accRows}</div>
+${compareHTML(R,P,T)}  ${oneMonth?`<div class="card viz pdf-block"><h3>Budget vs actual <span>${ymLabel(ym)}</span></h3>${bva}<div class="tipline">The line on each bar marks the budget.</div></div>`:''}
+${smallSpendsHTML(R)}  <div class="card viz pdf-block"><h3>By payment method</h3>${accRows}</div>
   <div class="card viz pdf-block"><h3>Top payees</h3>${payees.map(([k,v],i)=>`<div class="hrow pdf-block"><span class="hl">${i+1}. ${esc(k)}</span><span class="hv">${inr(v)}</span></div>`).join('')}
     ${R.biggest?`<div class="sub" style="margin-top:8px">Biggest single payment: ${inr(R.biggest.amount)} · ${esc(R.biggest.note||cat(R.biggest.catId).name)} on ${fmtD(R.biggest.date)}</div>`:''}</div>
+${tagsHTML(R)}`:''}
   ${txTable}`;
 }
 function pdfHead(from,to){
   return`<div class="pdfhead pdf-block"><img src="apple-touch-icon.png" alt=""><div><h1>Kharcha spending report</h1><div>${fmtD(from)} – ${fmtD(to)}</div><small>Generated ${new Date().toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}${cloudUser&&cloudUser.email?' · '+esc(cloudUser.email):''}</small></div></div>`;
 }
+function coachHTML(){const P=moneyProfile(),H=healthScore(P),T=coachTips(P);
+  return`${healthCardHTML(P,H,false)}<div class="card"><h3 class="ch3">Your action plan <span>most important first</span></h3>${T.map(t=>tipHTML(t,false)).join('')}</div>
+  ${rule503020HTML(P)}${compoundHTML()}${principlesHTML()}${earnMoreHTML()}
+  <p class="note">Kharcha's coach looks at your own entries and shares general money guidance inspired by popular personal-finance books. It is not professional financial advice.</p>`}
 function vAnalytics(){
-  const[from,to]=rangeOf(ui.range);
-  return`<div class="chips wrap" style="margin:4px 0 8px">${RANGES.map(([k,l])=>`<button class="chip ${ui.range.preset===k?'on':''}" onclick="A.range('${k}')">${l}</button>`).join('')}</div>
+  const[from,to]=rangeOf(ui.range),tab=ui.anTab||'overview';
+  const tabs=`<div class="antabs">${[['overview','Overview','pie'],['spend','Spending','walletcards'],['trends','Trends','chartcol'],['coach','Coach','brain']].map(([k,l,ic])=>`<button class="${tab===k?'on':''}" onclick="A.anTab('${k}')">${ico(ic,18)}<span>${l}</span></button>`).join('')}</div>`;
+  if(tab==='coach')return tabs+coachHTML();
+  return tabs+`<div class="chips wrap" style="margin:4px 0 8px">${RANGES.map(([k,l])=>`<button class="chip ${ui.range.preset===k?'on':''}" onclick="A.range('${k}')">${l}</button>`).join('')}</div>
   ${ui.range.preset==='custom'?`<div class="fields" style="margin:0 0 8px"><div class="field" style="flex:1"><span class="sub" style="margin-right:6px">From</span><input type="date" value="${from}" max="${today()}" onchange="A.rangeDate('from',this.value)"></div><div class="field" style="flex:1"><span class="sub" style="margin-right:6px">To</span><input type="date" value="${to}" max="${today()}" onchange="A.rangeDate('to',this.value)"></div></div>`:''}
   <div class="anbar"><span class="sub">${fmtD(from)} – ${fmtD(to)}</span><select onchange="A.rangeAcc(this.value)"><option value="">All accounts</option>${S.accounts.map(a=>`<option value="${a.id}" ${ui.range.acc===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
-  <div id="report">${reportHTML(from,to,isDark()?'dark':'light',false)}</div>
-  <button class="btn" style="margin-top:16px" onclick="A.pdf()">⬇︎ Download report as PDF</button>
-  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1;margin:0" onclick="A.csvRange()">${ico('sheet')} Excel / CSV</button><button class="btn ghost" style="flex:1;margin:0" onclick="A.shareSummary()">${ico('chat')} Share summary</button></div>`;
+  <div id="report">${reportHTML(from,to,isDark()?'dark':'light',false,tab)}</div>
+  <div class="anactions"><button class="btn" onclick="A.exportSheet()">${ico('download')} Download report</button><button class="btn ghost" onclick="A.shareSummary()">${ico('share2')} Share summary</button></div>
+  <p class="note" style="text-align:center">PDF · Excel (.xlsx) · CSV · picture</p>`;
 }
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('Could not load the PDF tool — check your internet'));document.head.appendChild(s)})}
 let lastPdf=null;
@@ -3253,7 +3476,15 @@ const A={
   rangeAcc(v){ui.range={...ui.range,acc:v||''};render()},
   csvRange(){const[f,t]=rangeOf(ui.range);shareFile(`Kharcha_${f}_to_${t}.csv`,buildCSV(f,t),'text/csv')},
   csvAll(){shareFile(`Kharcha_all_${today()}.csv`,buildCSV(),'text/csv')},
-  shareSummary(){const[f,t]=rangeOf(ui.range),txt=summaryText(f,t);if(navigator.share)navigator.share({text:txt}).catch(()=>{});else A.copy(txt)},
+  shareSummary(){try{shareSheet()}catch(e){console.warn(e);A.shareText()}},
+  shareText(){const[f,t]=rangeOf(ui.range),txt=summaryText(f,t);if(navigator.share)navigator.share({text:txt}).catch(()=>{});else A.copy(txt)},
+  shareImg(){const[f,t]=rangeOf(ui.range),cv=ui.shareCv||summaryCanvas(f,t);cv.toBlob(b=>shareBlob(`Kharcha-summary_${f}_to_${t}.png`,b),'image/png')},
+  exportSheet:()=>exportSheet(),
+  xlsx(){const[f,t]=rangeOf(ui.range);try{shareBlob(`Kharcha-report_${f}_to_${t}.xlsx`,buildXLSX(f,t));sfx('download')}catch(e){console.error(e);toast('Could not create Excel file','danger')}},
+  anTab(k){ui.anTab=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
+  coach(){ui.tab='txns';ui.act='an';ui.anTab='coach';render();scrollTo(0,0)},
+  cmp(k,v,live){ui[k]=+v;if(live){const lab=event&&event.target&&event.target.nextElementSibling;if(lab)lab.textContent=k==='cm'?inr(+v):k==='cy'?v+' years':v+'% a year';return}const el=$('#cmpd');if(el)el.outerHTML=compoundHTML()},
+  coachGoal(name,target){if((S.goals||[]).length>=1&&!needPro('Unlimited savings goals'))return;const g={id:uid(),name,icon:name.startsWith('Emergency')?'shield':'piggy',target:Math.round(target),date:'',saved:0,accId:''};S.goals=(S.goals||[]).concat(g);save();toast('Goal created — add money from the Savings tab');goalSheet(g.id)},
   newGroup(){const name=prompt('Group name','Goa trip');if(!name)return;const mem=prompt('Who else is in it? (names, comma separated)','');
     const members=String(mem||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20).map(n=>({id:uid(),name:n.slice(0,24)}));if(!members.length)return toast('Add at least one other person','warn');
     const g={id:uid(),name:name.trim().slice(0,40),icon:'family',members,exps:[],settles:[]};S.groups=(S.groups||[]).concat(g);save();render();groupSheet(g.id)},
