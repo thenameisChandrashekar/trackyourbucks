@@ -4,7 +4,8 @@
    Secrets (Settings → Variables and secrets → type "Secret"):
      RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
      RZP_PLAN_MONTHLY, RZP_PLAN_YEARLY            (plan_… IDs from Razorpay → Subscriptions → Plans)
-     FB_CLIENT_EMAIL, FB_PRIVATE_KEY              (from the Firebase service-account JSON file)
+     FB_SERVICE_ACCOUNT  (paste the whole Firebase service-account .json file)
+       — or FB_CLIENT_EMAIL + FB_PRIVATE_KEY from that file
    Plain variable: FB_PROJECT_ID = kharcha-app-64d56
    Endpoints: POST /fn/<name>  (proCheckout, proVerify, proCancelAutoRenew, referCode, referClaim)
               POST /webhook    (Razorpay webhook)                                                   */
@@ -45,10 +46,13 @@ async function verifyIdToken(tok, project) {
 let gTok = { at: 0, v: '' };
 async function gToken(env) {
   if (gTok.v && Date.now() - gTok.at < 50 * 60e3) return gTok.v;
-  const pem = String(env.FB_PRIVATE_KEY).replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  /* either one secret FB_SERVICE_ACCOUNT (the whole downloaded .json file) or FB_CLIENT_EMAIL + FB_PRIVATE_KEY */
+  let sa = {}; try { if (env.FB_SERVICE_ACCOUNT) sa = JSON.parse(env.FB_SERVICE_ACCOUNT); } catch (e) { throw new Fail(500, 'FB_SERVICE_ACCOUNT is not valid JSON'); }
+  const clientEmail = sa.client_email || env.FB_CLIENT_EMAIL, privateKey = sa.private_key || env.FB_PRIVATE_KEY;
+  const pem = String(privateKey).replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const now = Math.floor(Date.now() / 1000);
-  const unsigned = b64uJson({ alg: 'RS256', typ: 'JWT' }) + '.' + b64uJson({ iss: env.FB_CLIENT_EMAIL, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+  const unsigned = b64uJson({ alg: 'RS256', typ: 'JWT' }) + '.' + b64uJson({ iss: clientEmail, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
   const jwt = unsigned + '.' + b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(unsigned)));
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + jwt });
   const j = await r.json(); if (!j.access_token) throw new Fail(500, 'Server sign-in to Firebase failed'); gTok = { at: Date.now(), v: j.access_token }; return gTok.v;
