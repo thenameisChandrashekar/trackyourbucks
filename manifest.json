@@ -1,8 +1,8 @@
 {
   "name": "Track your Bucks — Budget & Expense Tracker",
   "short_name": "TrackBucks",
-  "start_url": "/kharcha/?source=app",
-  "scope": "/kharcha/",
+  "start_url": "/trackyourbucks/?source=app",
+  "scope": "/trackyourbucks/",
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
@@ -32,7 +32,7 @@
       "purpose": "maskable"
     }
   ],
-  "id": "/kharcha/",
+  "id": "/trackyourbucks/",
   "description": "Plan your monthly budget, log every UPI, cash and card payment in seconds, track bills, savings and investments — private, no ads.",
   "orientation": "portrait",
   "lang": "en-IN",
@@ -46,7 +46,7 @@
     {
       "name": "Add expense",
       "short_name": "Add",
-      "url": "/kharcha/?add=1",
+      "url": "/trackyourbucks/?add=1",
       "icons": [
         {
           "src": "icon-192.png",
@@ -57,7 +57,7 @@
     {
       "name": "Pay",
       "short_name": "Pay",
-      "url": "/kharcha/?pay=1",
+      "url": "/trackyourbucks/?pay=1",
       "icons": [
         {
           "src": "icon-192.png",
@@ -68,7 +68,7 @@
     {
       "name": "Analytics",
       "short_name": "Reports",
-      "url": "/kharcha/?an=1",
+      "url": "/trackyourbucks/?an=1",
       "icons": [
         {
           "src": "icon-192.png",

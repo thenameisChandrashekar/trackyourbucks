@@ -21,15 +21,15 @@ Bucks Pro (7-day free trial): cloud backup & sync, family sharing, analytics, Mo
 ₹49/month or ₹399/year through Google Play. Or earn Pro days free: keep logging streaks, finish a month within budget, or invite friends.
 
 Category: Finance  ·  Tags: budget, expense tracker, money manager
-Privacy policy: https://thenameischandrashekar.github.io/kharcha/privacy.html
-Account deletion URL: https://thenameischandrashekar.github.io/kharcha/privacy.html#delete
+Privacy policy: https://thenameischandrashekar.github.io/trackyourbucks/privacy.html
+Account deletion URL: https://thenameischandrashekar.github.io/trackyourbucks/privacy.html#delete
 
 Subscriptions to create in Play Console (product IDs must match exactly):
-  kharcha_pro_monthly — ₹49 / month (base plan, auto-renewing)
-  kharcha_pro_yearly  — ₹399 / year (base plan, auto-renewing)
+  bucks_pro_monthly — ₹49 / month (base plan, auto-renewing)
+  bucks_pro_yearly  — ₹399 / year (base plan, auto-renewing)
 
 ## App content answers (Play Console → Policy → App content)
-- Privacy policy: https://thenameischandrashekar.github.io/kharcha/privacy.html
+- Privacy policy: https://thenameischandrashekar.github.io/trackyourbucks/privacy.html
 - Ads: No ads
 - App access: All features available without login (Google sign-in optional for backup)
 - Target audience: 18+ only (finance app), not designed for children

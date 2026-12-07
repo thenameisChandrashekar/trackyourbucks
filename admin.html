@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Bucks Pro Admin</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=71">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=71">
+<link rel="shortcut icon" href="favicon.ico?v=71">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=71">
 <style>
 :root{--bg:#F5F5F5;--card:#fff;--text:#111111;--sub:#666666;--brand:#111111;--danger:#dc2626;--sep:#e3e9e5}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#0E0E0E;--text:#F5F5F5;--sub:#A0A0A0;--sep:#17352a}}
@@ -34,7 +38,7 @@ const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 let tab='pending',rows=[],fcmTok=null,fcmAt=0;
-const APP='https://thenameischandrashekar.github.io/kharcha/';
+const APP='https://thenameischandrashekar.github.io/trackyourbucks/';
 async function pushToken(interactive){if(fcmTok&&Date.now()-fcmAt<50*60e3)return fcmTok;if(!interactive)return null;
   const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/firebase.messaging');p.setCustomParameters({login_hint:auth.currentUser.email});
   const r=await signInWithPopup(auth,p);fcmTok=GoogleAuthProvider.credentialFromResult(r).accessToken;fcmAt=Date.now();draw();return fcmTok}
