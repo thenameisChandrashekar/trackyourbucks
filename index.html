@@ -982,6 +982,7 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 /* v73: budget-zone colours also in dark mode */
 :root[data-theme="dark"] .bar i.safe.safe{background:var(--z-safe-g)}:root[data-theme="dark"] .bar i.warn.warn{background:var(--z-warn-g)}:root[data-theme="dark"] .bar i.danger.danger{background:var(--z-danger-g)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bar i.safe.safe{background:var(--z-safe-g)}:root:not([data-theme="light"]) .bar i.warn.warn{background:var(--z-warn-g)}:root:not([data-theme="light"]) .bar i.danger.danger{background:var(--z-danger-g)}}
+.intro-legal{margin-top:10px;font-size:12px;text-align:center;opacity:.75}.intro-legal a{color:inherit}
 </style>
 </head>
 <body>
@@ -2108,7 +2109,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=75;
+const APP_VER=76;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2461,7 +2462,7 @@ function vIntro(){return`<div class="intro"><div class="intro-top"><span class="
   <div class="intro-art">${INTRO_ART}</div>
   <div class="intro-feats"><span>Budget</span><span>Track</span><span>Save</span></div>
   <button class="intro-btn" onclick="A.getStarted()">Get started <span aria-hidden="true">→</span></button>
-  <div class="intro-login">Private by design · no ads</div></div>`}
+  <div class="intro-login">Private by design · no ads</div><div class="intro-legal"><a href="pricing.html">Pricing</a> · <a href="terms.html">Terms</a> · <a href="refund.html">Refunds</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a></div></div>`}
 
 /* ---------- Money Coach: profile, health score, advice, principles, compounding ---------- */
 const SAVE_RE=/\bsip\b|mutual|stock|share|invest|ppf|\bnps\b|\brd\b|\bfd\b|fixed deposit|recurring deposit|gold|crypto|bitcoin|saving|chit|retire|pension|elss|bond/i;
@@ -3572,6 +3573,9 @@ function settingsBody(){
   ${grp('About',`
     ${row('privacy','Privacy policy','',"A.doc('privacy')")}
     ${row('filetext','Terms of use','',"A.doc('terms')")}
+    ${row('card','Refunds & cancellation','7-day refund · cancel anytime',"A.doc('refund')")}
+    ${row('wallet','Pricing','Free · Pro ₹49/month or ₹399/year',"A.doc('pricing')")}
+    ${row('user','Contact us','official.chandrashekar.v@gmail.com',"A.doc('contact')")}
     ${row('scroll','Data deletion','How to delete your data',"A.doc('delete')")}`)}
   ${grp('Danger zone',`
     ${row('erase','Erase all data on this phone','Can’t be undone',"A.reset()",'','danger')}
@@ -3733,7 +3737,7 @@ const A={
   exportSheet:()=>exportSheet(),
   xlsx(){const[f,t]=rangeOf(ui.range);try{shareBlob(`TrackYourBucks-report_${f}_to_${t}.xlsx`,buildXLSX(f,t));sfx('download')}catch(e){console.error(e);toast('Could not create Excel file','danger')}},
   nwSheet:()=>nwSheet(),
-  doc(sec){sfx('select');const T={privacy:'Privacy policy',terms:'Terms of use',delete:'Data deletion'};
+  doc(sec){sfx('select');const T={privacy:'Privacy policy',terms:'Terms of use',delete:'Data deletion',refund:'Refunds & cancellation',pricing:'About & pricing',contact:'Contact us'};
     openSheet(`<div class="shead"><button></button><b>${T[sec]||'Track your Bucks'}</b><button onclick="A.close()">Done</button></div><iframe class="docframe" src="privacy.html?embed=1#${sec}" title="${T[sec]||'Track your Bucks'}"></iframe>`);$('#sheet').classList.add('full','docsheet')},
   setNW(id,k,fromCat){const c=S.categories.find(x=>x.id===id);if(!c)return;c.nw=k;sfx('select');save();if(fromCat)return;nwSheet()},
   proBuy:p=>proBuy(p),
