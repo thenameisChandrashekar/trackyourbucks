@@ -2108,7 +2108,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=74;
+const APP_VER=75;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -2189,7 +2189,7 @@ function prefsSheet(){const cur=prefs.cur||'INR',accs=S.accounts.filter(a=>!a.hi
 
 /* ---------- Bucks Pro via direct UPI (paid straight to the owner's bank) ---------- */
 const OWNER_UPI='chandushetty333@okicici',OWNER_PN='Track your Bucks';
-const PAY_SERVER=''; // free Cloudflare Worker URL, e.g. https://bucks-pay.yourname.workers.dev — empty = UPI fallback
+const PAY_SERVER='https://bucks-pay.official-chandrashekar-v.workers.dev'; // free Cloudflare Worker URL, e.g. https://bucks-pay.yourname.workers.dev — empty = UPI fallback
 window.PAY_SERVER=PAY_SERVER;
 const USE_PLAY_BILLING=true; // inside the Google Play app, Pro is sold through Play Billing; on the website it stays Razorpay/UPI
 const PLANS={yearly:{amt:399,days:366,label:'Yearly',per:'year'},monthly:{amt:49,days:31,label:'Monthly',per:'month'}};
