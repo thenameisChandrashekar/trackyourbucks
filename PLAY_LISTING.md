@@ -17,7 +17,7 @@ Track your Bucks helps you plan every rupee and track every payment — without 
 • Notifications for payment approvals, bill dues and budget alerts
 • Private by design: your data stays on your phone; optional cloud backup with Google
 
-Bucks Pro (7-day free trial): cloud backup & sync, family sharing, analytics, Money Coach & PDF reports, receipt photos, bank statement import, bill autopay & calendar reminders, unlimited savings goals, custom icons, savings lock.
+Bucks Pro (7-day free trial): cloud backup & sync, family sharing, analytics, Money Coach & PDF reports, savings goals & savings lock, smart budget suggestions, receipt scan & voice entry, bank statement import, bill autopay & calendar reminders, custom icons.
 ₹49/month or ₹399/year through Google Play. Or earn Pro days free: keep logging streaks, finish a month within budget, or invite friends.
 
 Category: Finance  ·  Tags: budget, expense tracker, money manager

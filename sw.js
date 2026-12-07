@@ -1,5 +1,5 @@
 // Offline support: network first, fall back to cache. Only the app's own files and the Firebase SDK are cached.
-const CACHE = 'tyb-v72';
+const CACHE = 'tyb-v73';
 const FILES = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png','./jsqr.min.js','./privacy.html','./icon-maskable-192.png','./icon-maskable-512.png','./qrcode.js','./favicon-32.png','./favicon.ico'];
 
 self.addEventListener('install', e => {
@@ -32,8 +32,13 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url } }));
 });
 self.addEventListener('notificationclick', e => {
+  const d = e.notification.data || {};
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './?inbox=1', self.registration.scope).href;
+  let u = d.url || './?inbox=1';
+  if (d.quick && (e.action === 'voice' || e.action === 'receipt')) u = './?add=1&mode=' + e.action;
+  const url = new URL(u, self.registration.scope).href;
+  /* Quick add stays pinned: show it again after it was tapped */
+  if (d.quick) e.waitUntil(self.registration.showNotification(e.notification.title || 'Add an expense', { tag: 'tyb-quick', body: e.notification.body, icon: 'icon-192.png', badge: 'icon-192.png', silent: true, requireInteraction: true, data: d, actions: [{ action: 'voice', title: '🎤 Voice' }, { action: 'receipt', title: '🧾 Receipt' }] }));
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     for (const c of cs) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
     return self.clients.openWindow(url);
