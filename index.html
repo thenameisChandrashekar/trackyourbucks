@@ -1348,7 +1348,7 @@ async function playProSheet(feature){
     <div class="sub">${prefs.pro?'You’re Pro — thank you! 💚':trialLeft()?`Your free trial has ${trialLeft()} day${trialLeft()>1?'s':''} left`:'Your free trial has ended'}</div></div>
   <div class="list">${PRO_FEATURES.map(([k,t,d])=>`<div class="row">${kIcon(k,38)}<span class="rt"><b>${t}</b><small>${d}</small></span><span class="tick">✓</span></div>`).join('')}</div>
   ${prefs.pro?'':`<div class="plans">${['yearly','monthly'].map(k=>`<button class="plan ${sel===k?'on':''}" onclick="ui.proPlan='${k}';proSheet(${feature?`'${esc(feature)}'`:''})"><b>${k==='yearly'?'Yearly':'Monthly'}</b><span>${price(k)}</span>${k==='yearly'?'<i>Save 32%</i>':''}</button>`).join('')}</div>
-  ${inApp?`<button class="btn" style="margin-top:12px" onclick="A.buyPro('${sel}')">Continue — pay with UPI, card or Play balance</button><button class="btn ghost" onclick="A.restorePro()">Restore purchase</button>`
+  ${inApp?`<button class="btn" style="margin-top:12px" onclick="A.buyPro('${sel}')">Continue — pay with UPI, card or Play balance</button><button class="btn ghost" onclick="A.restorePro()">Restore purchase</button><button class="btn ghost" onclick="A.proCode()">Have a code?</button>`
     :`<div class="card" style="margin-top:12px;text-align:center"><b>Subscribe in the Track your Bucks app</b><div class="sub" style="margin-top:4px">Pro is purchased through the Google Play app (UPI, cards, Play balance).${isAndroid()?'':' iPhone App Store version coming soon.'}</div></div>`}
   <p class="note" style="text-align:center">Auto-renews until cancelled. Manage or cancel anytime in Google Play → Payments & subscriptions.</p>`}`);
 }
@@ -2080,7 +2080,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=71;
+const APP_VER=72;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -3828,6 +3828,12 @@ const A={
     try{const req=new PaymentRequest([{supportedMethods:'https://play.google.com/billing',data:{sku:PRO_SKUS[plan]}}],{total:{label:'Bucks Pro',amount:{currency:'INR',value:'0'}}});
       const r=await req.show();await r.complete('success');prefs.pro=true;savePrefs();sfx('unlock');toast('Welcome to Bucks Pro 💚');A.close();render();setTimeout(refreshPro,3000)}
     catch(e){if(e.name!=='AbortError')toast('Purchase didn’t complete: '+(e.message||e.name),'danger')}},
+  /* one-time access codes (e.g. for Google Play app review): 30 days of Pro on this phone */
+  proCode(){const c=(prompt('Enter your code')||'').trim().toUpperCase().replace(/\s+/g,'');if(!c)return;
+    const ok={'PLAYREVIEW2026':30};if(!ok[c]){toast('That code isn’t valid','warn');return}
+    if((prefs.codesUsed||[]).includes(c)){toast('This code was already used on this phone','warn');return}
+    prefs.codesUsed=[...(prefs.codesUsed||[]),c];prefs.proUntil=Math.max(+prefs.proUntil||0,Date.now())+ok[c]*864e5;prefs.proAuto=false;savePrefs();
+    toast(`Pro unlocked for ${ok[c]} days ✓`);A.close();render()},
   async restorePro(){await refreshPro();toast(prefs.pro?'Pro restored ✓':'No active subscription found on this Google account',prefs.pro?'':'warn');if(prefs.pro)A.close()},
   async deleteAccount(){
     if(!confirm('Delete your Track your Bucks account and ALL data?\n\nThis erases everything on this phone'+(cloudUser?' and your cloud backup':'')+'. It cannot be undone.'))return;
