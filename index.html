@@ -2109,7 +2109,7 @@ function familySheet(prefill){
   if(!f||Date.now()-(f.at||0)>60000)famLoad().then(()=>{if(document.body.classList.contains('sheet-open')&&$('#sheet')&&/Invite code/.test($('#sheet').textContent))familySheet()})}
 
 /* ---------- security, settings, engagement ---------- */
-const APP_VER=76;
+const APP_VER=77;
 const PRIV_SEL='.hero .sub,.big,.amt,.vi-big,.nw-top b,.nw-stats b,.stats3 b,.kpi b,.hv,.vc-bot b,.catmeta span,.debtsum b,.gbal span,.amtd';
 const CURS={INR:['₹','en-IN','Indian rupee'],USD:['$','en-US','US dollar'],EUR:['€','de-DE','Euro'],GBP:['£','en-GB','British pound'],AED:['AED ','en-AE','UAE dirham'],SAR:['SAR ','en-SA','Saudi riyal'],SGD:['S$','en-SG','Singapore dollar'],AUD:['A$','en-AU','Australian dollar'],CAD:['C$','en-CA','Canadian dollar'],NPR:['रु ','en-IN','Nepali rupee'],LKR:['Rs ','en-IN','Sri Lankan rupee'],BDT:['৳','en-IN','Bangladeshi taka']};
 const TEXT_SIZES=[['s','Small',.92],['m','Default',1],['l','Large',1.08],['xl','Extra large',1.16]];
@@ -3575,7 +3575,7 @@ function settingsBody(){
     ${row('filetext','Terms of use','',"A.doc('terms')")}
     ${row('card','Refunds & cancellation','7-day refund · cancel anytime',"A.doc('refund')")}
     ${row('wallet','Pricing','Free · Pro ₹49/month or ₹399/year',"A.doc('pricing')")}
-    ${row('user','Contact us','official.chandrashekar.v@gmail.com',"A.doc('contact')")}
+    ${row('user','Contact us','trackyourbuckssupport@gmail.com',"A.doc('contact')")}
     ${row('scroll','Data deletion','How to delete your data',"A.doc('delete')")}`)}
   ${grp('Danger zone',`
     ${row('erase','Erase all data on this phone','Can’t be undone',"A.reset()",'','danger')}
