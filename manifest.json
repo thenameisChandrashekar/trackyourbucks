@@ -1,8 +1,8 @@
 {
   "name": "Track your Bucks — Budget & Expense Tracker",
   "short_name": "TrackBucks",
-  "start_url": "/trackyourbucks/?source=app",
-  "scope": "/trackyourbucks/",
+  "start_url": "./?source=app",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
@@ -46,7 +46,7 @@
     {
       "name": "Add expense",
       "short_name": "Add",
-      "url": "/trackyourbucks/?add=1",
+      "url": "./?add=1",
       "icons": [
         {
           "src": "icon-192.png",
@@ -57,7 +57,7 @@
     {
       "name": "Pay",
       "short_name": "Pay",
-      "url": "/trackyourbucks/?pay=1",
+      "url": "./?pay=1",
       "icons": [
         {
           "src": "icon-192.png",
@@ -68,7 +68,7 @@
     {
       "name": "Analytics",
       "short_name": "Reports",
-      "url": "/trackyourbucks/?an=1",
+      "url": "./?an=1",
       "icons": [
         {
           "src": "icon-192.png",

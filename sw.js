@@ -1,5 +1,5 @@
 // Offline support: network first, fall back to cache. Only the app's own files and the Firebase SDK are cached.
-const CACHE = 'tyb-v77';
+const CACHE = 'tyb-v78';
 const FILES = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png','./jsqr.min.js','./privacy.html','./icon-maskable-192.png','./icon-maskable-512.png','./qrcode.js','./favicon-32.png','./favicon.ico'];
 
 self.addEventListener('install', e => {
