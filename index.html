@@ -2747,12 +2747,12 @@ function ringSVG(p,color){
   return`<svg viewBox="0 0 104 104" width="104" height="104"><circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--track)" stroke-width="12"/><circle cx="52" cy="52" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c*v} ${c}" transform="rotate(-90 52 52)"/></svg>`;
 }
 
-function moveCardHTML(){if(!/github\.io$/.test(location.hostname))return'';try{if(localStorage.getItem('tyb.twa'))return''}catch(e){}
+function moveCardHTML(){if(!/github\.io$/.test(location.hostname))return'';
   return`<div class="attn movecard"><b>📍 We've moved to trackyourbucks.com</b><div class="sub" style="margin:6px 0 10px">Same app, new address. Tap below to take all your entries, budgets and settings with you.</div><button class="btn" onclick="moveSite()">Move my data</button></div>`}
-function moveSite(){try{const d={};['kharcha.v1','kharcha.prefs','kharcha.inbox'].forEach(k=>{const v=localStorage.getItem(k);if(v!=null)d[k]=v});
+function moveSite(signin){try{const d={};['kharcha.v1','kharcha.prefs','kharcha.inbox'].forEach(k=>{const v=localStorage.getItem(k);if(v!=null)d[k]=v});
   const b=btoa(Array.from(new TextEncoder().encode(JSON.stringify({v:1,data:d})),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   if(b.length>1800000){alert('Your data is too large to move in one tap. Use Profile → Backup here, then Restore on trackyourbucks.com.');return}
-  location.href='https://trackyourbucks.com/#move='+b}catch(e){alert('Could not move automatically. Use Profile → Backup, then Restore on trackyourbucks.com.')}}
+  location.href='https://trackyourbucks.com/'+(signin?'?signin=1':'')+'#move='+b}catch(e){alert('Could not move automatically. Use Profile → Backup, then Restore on trackyourbucks.com.')}}
 function vHome(){
   const ym=ui.ym,st=stats(ym),isCur=ym===curYM();
   const dim=pDays(ym),dayNum=pIdx(today(),ym)+1;
@@ -4284,6 +4284,7 @@ if (window.FIREBASE_CONFIG) try {
   window.Cloud = {
     fn: fnCall,
     async signIn() {
+      if (/github\.io$/.test(location.hostname) && typeof moveSite === 'function') { moveSite(true); return; }
       const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
       try { await signInWithPopup(auth, p); }
       catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) await signInWithRedirect(auth, p); else throw e; }
@@ -4312,6 +4313,7 @@ if (window.FIREBASE_CONFIG) try {
       return { ent: e.exists() ? e.data() : null, req: r.exists() ? r.data() : null }; },
   };
   getRedirectResult(auth).catch(() => {});
+  if (new URLSearchParams(location.search).get('signin') === '1') { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => { if (!auth.currentUser) window.Cloud.signIn().catch(() => {}); }, 900); }
   onAuthStateChanged(auth, u => window.onCloudUser && window.onCloudUser(u));
 } catch (e) { console.warn('Cloud backup unavailable (offline?)', e); }
 </script>
