@@ -984,6 +984,35 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 :root[data-theme="dark"] .bar i.safe.safe{background:var(--z-safe-g)}:root[data-theme="dark"] .bar i.warn.warn{background:var(--z-warn-g)}:root[data-theme="dark"] .bar i.danger.danger{background:var(--z-danger-g)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bar i.safe.safe{background:var(--z-safe-g)}:root:not([data-theme="light"]) .bar i.warn.warn{background:var(--z-warn-g)}:root:not([data-theme="light"]) .bar i.danger.danger{background:var(--z-danger-g)}}
 .intro-legal{margin-top:10px;font-size:12px;text-align:center;opacity:.75}.intro-legal a{color:inherit}
+
+/* ===== v83 UX polish: motion, type, contrast, touch targets (colours unchanged) ===== */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+body{line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,.big,.bn-wm,.shead b{line-height:1.2}
+.big,.amt,.hero b,.nw-top b,.nw-stats b,.kpi b,.catmeta,.keys button,.amtd{font-variant-numeric:tabular-nums}
+html:not([data-theme="dark"]) body{--sub:rgba(17,17,17,.68)}
+/* press: fast start, soft spring back */
+button,.row[onclick],.catcard,.chip,.card[onclick],.selrow,.pkrow,.rchip{transition:scale .22s var(--spring),background-color .2s var(--ease-out),color .2s var(--ease-out),box-shadow .2s var(--ease-out)}
+button:active:not(:disabled),.chip:active,.catcard:active,.selrow:active,.pkrow:active,.rchip:active{scale:.96;transition-duration:.08s}
+.row:active,.list>button:active,.catcard:active{scale:.985}
+#tabbar button:active,.keys button:active{scale:.92}
+/* sheets: ease-out, short */
+#sheet{transition:transform .28s var(--ease-out),visibility 0s .28s}
+body.sheet-open #sheet{transition:transform .28s var(--ease-out)}
+/* new screen: content rises in, a few ms apart */
+@keyframes tybUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#app.enter>*{animation:tybUp .26s var(--ease-out) both}
+#app.enter>*:nth-child(2){animation-delay:.03s}#app.enter>*:nth-child(3){animation-delay:.06s}#app.enter>*:nth-child(4){animation-delay:.09s}#app.enter>*:nth-child(5){animation-delay:.12s}#app.enter>*:nth-child(6){animation-delay:.15s}#app.enter>*:nth-child(n+7){animation-delay:.18s}
+/* thumbs: comfortable tap sizes */
+.chip,.filters button,.antabs button{min-height:40px}
+.btn,.savebtn{min-height:48px}
+.thbtn{min-width:44px;min-height:44px}
+/* one-tap recent entries in Add */
+.recents{margin:10px 0 2px}.recents small{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin:0 2px 8px}
+.rchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.rchips::-webkit-scrollbar{display:none}
+.rchip{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 8px;border-radius:999px;background:var(--card);box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-b,rgba(0,0,0,.06));font-size:14px;color:var(--text)}
+.rchip span{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rchip b{font-weight:700;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#app.enter>*{animation:none}button:active,.chip:active,.catcard:active,.row:active{scale:none}#sheet{transition-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -1631,6 +1660,9 @@ function accMeta(field){
   return amt?`${inr(v)} → <b>${inr(v-amt)}</b>`:`${inr(v)}${a.type==='card'?' avail':''}`;
 }
 function selRow(label,inner,onclick,metaId,meta){return`<button class="selrow" onclick="${onclick}">${inner}<span class="chev">›</span>${meta!==undefined?`<span class="selmeta" ${metaId?`id="${metaId}"`:''}>${meta}</span>`:''}</button>`}
+function recentChipsHTML(d){if(d.type!=='expense'||d.id||d.catId||(d.splits&&d.splits.length)||d.amt)return'';const seen=new Set(),L=[];
+  for(const t of S.txns.slice().sort((a,b)=>(b.ts||0)-(a.ts||0))){if(t.type!=='expense'||!t.catId||t.splits)continue;const c=S.categories.find(x=>x.id===t.catId);if(!c||seen.has(t.catId))continue;seen.add(t.catId);L.push([t,c]);if(L.length>=4)break}
+  if(!L.length)return'';return`<div class="recents"><small>Recent · tap to repeat</small><div class="rchips">${L.map(([t,c])=>`<button class="rchip" onclick="A.useRecent('${t.id}')">${catIco(c,22)}<span>${esc(c.name)}</span><b>${inr(t.amount)}</b></button>`).join('')}</div></div>`}
 function renderAdd(){
   const d=draft;d.view=d.view||'main';
   const sh=$('#sheet');sh.classList.add('full');
@@ -1658,6 +1690,7 @@ function renderAdd(){
   ${d.fromSms?`<div class="smsbanner mini">📩 From bank SMS${d.fromSms.bal!=null?` · balance syncs to ${inr(d.fromSms.bal)}`:''}</div>`:''}
   <div class="amtd ${d.amt?'':'zero'}" id="amtd">${amtHTML()}</div>
   <div class="selrows">${rows}</div>
+  ${recentChipsHTML(d)}
   <div class="fields compact"><div class="field"><input id="note" list="payeelist" placeholder="Note / paid to" value="${esc(d.note)}" oninput="A.note(this.value)" onchange="A.notePicked(this.value)" maxlength="60" autocomplete="off"><datalist id="payeelist">${payeeOptions().map(p=>`<option value="${esc(p)}">`).join('')}</datalist></div><div class="field datef"><input type="date" value="${d.date}" max="${today()}" onchange="A.date(this.value)"></div></div>
   ${xtrasHTML(d)}
   <div class="keys">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="A.key('${k}')">${k}</button>`).join('')}</div>
@@ -2740,6 +2773,7 @@ function planState(){const now=Date.now(),u=+prefs.proUntil||0;
 function planRowHTML(){const p=planState(),paid=p.k==='pro';
   return`<div class="planrow"><button class="planchip ${p.k}" onclick="A.pro()"><b>${p.k==='free'?'FREE':'PRO'}</b><span>${p.k==='free'?'Free plan':p.t+' · '+p.s}</span></button>${paid?'':`<button class="scanpill getpro" onclick="A.pro()">${ico('gemp',16)} Get Premium</button>`}</div>`}
 /* ---------- rendering ---------- */
+function enterAnim(){const a=$('#app');if(!a)return;a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(enterAnim._t);enterAnim._t=setTimeout(()=>a.classList.remove('enter'),700)}
 function render(){
   _bc.clear();
   document.body.classList.toggle('no-tabs',!S.setup);
@@ -3612,7 +3646,7 @@ function toast(msg,kind=''){if(kind)setTimeout(()=>sfx(kind==='danger'?'error':'
 /* ---------- actions ---------- */
 const A={
   render,
-  tab(t){if(ui.tab!==t){sfx('toggle');try{history.pushState({tab:t},'')}catch(e){}}ui.tab=t;ui.ym=ui.ym||curYM();render();scrollTo(0,0)},
+  tab(t){const ch=ui.tab!==t;if(ch){sfx('toggle');try{history.pushState({tab:t},'')}catch(e){}}ui.tab=t;ui.ym=ui.ym||curYM();render();if(ch)enterAnim();scrollTo(0,0)},
   ym(d){const n=shiftYM(ui.ym,d);if(n>curYM())return;ui.ym=n;render()},
   search(v){ui.q=v;$('#txlist').innerHTML=txList()},
   filter(f){ui.f=f;render()},
@@ -3767,7 +3801,8 @@ const A={
   proBuy:p=>proBuy(p),
   async proAutoOff(){if(!confirm('Turn off auto-renew? Pro stays on until '+fmtD(isoDate(new Date(proUntil())))+'.'))return;try{await Cloud.fn('proCancelAutoRenew');prefs.proAuto=false;savePrefs();toast('Auto-renew is off');proSheet()}catch(e){toast('Could not change auto-renew — try again','danger')}},
   billsAll(){ui.billsAll=!ui.billsAll;sfx('select');render()},
-  secTab(key,k){ui[key]=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
+  secTab(key,k){const ch=ui[key]!==k;ui[key]=k;sfx('select');render();if(ch)enterAnim();scrollTo({top:0,behavior:'smooth'})},
+  useRecent(id){const t=S.txns.find(x=>x.id===id);if(!t||!draft)return;draft.catId=t.catId;draft.amt=String(t.amount);if(t.accId&&S.accounts.some(a=>a.id===t.accId))draft.accId=t.accId;if(t.note&&!draft.note)draft.note=t.note;sfx('select');renderAdd()},
   anTab(k){if(k==='coach'&&!needPro('Money Coach'))return;ui.anTab=k;sfx('select');render();scrollTo({top:0,behavior:'smooth'})},
   coach(){if(!needPro('Money Coach'))return;ui.tab='txns';ui.act='an';ui.anTab='coach';render();scrollTo(0,0)},
   cmp(k,v,live){ui[k]=+v;if(live){const lab=event&&event.target&&event.target.nextElementSibling;if(lab)lab.textContent=k==='cm'?inr(+v):k==='cy'?v+' years':v+'% a year';return}const el=$('#cmpd');if(el)el.outerHTML=compoundHTML()},
