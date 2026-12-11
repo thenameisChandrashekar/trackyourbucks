@@ -1013,9 +1013,77 @@ body.sheet-open #sheet{transition:transform .28s var(--ease-out)}
 .rchip{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 8px;border-radius:999px;background:var(--card);box-shadow:var(--shadow),inset 0 0 0 1px var(--glass-b,rgba(0,0,0,.06));font-size:14px;color:var(--text)}
 .rchip span{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rchip b{font-weight:700;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){#app.enter>*{animation:none}button:active,.chip:active,.catcard:active,.row:active{scale:none}#sheet{transition-duration:.01s!important}}
+
+/* ===== v84 opening logo motion: coin drops & flips, becomes the app tile, the b assembles, then a circular reveal ===== */
+#splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);color:var(--text);clip-path:circle(150% at 50% 44%);-webkit-tap-highlight-color:transparent}
+#splash.out{animation:spOut .55s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes spOut{to{clip-path:circle(0% at 50% 44%)}}
+.sp-stage{position:relative;width:132px;height:132px;perspective:700px}
+.sp-mark{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:spDrop .7s cubic-bezier(.34,1.56,.64,1) both,spFlip .8s cubic-bezier(.22,1,.36,1) .05s both}
+@keyframes spDrop{from{translate:0 -90px;scale:.5;opacity:0}60%{opacity:1}to{translate:0 0;scale:1;opacity:1}}
+@keyframes spFlip{from{transform:rotateY(-540deg)}to{transform:rotateY(0)}}
+.sp-tile{fill:var(--text);animation:spTile .5s cubic-bezier(.22,1,.36,1) .62s both}
+@keyframes spTile{from{rx:256px}to{rx:128px}}
+.sp-stem,.sp-bowl{fill:var(--bg)}
+.sp-stem{transform-box:fill-box;transform-origin:50% 100%;animation:spStem .38s cubic-bezier(.22,1,.36,1) .72s both}
+@keyframes spStem{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.sp-bowl{transform-box:fill-box;transform-origin:50% 50%;animation:spBowl .5s cubic-bezier(.34,1.56,.64,1) .86s both}
+@keyframes spBowl{from{transform:scale(0)}to{transform:scale(1)}}
+.sp-rupee{fill:none;stroke:var(--text);stroke-width:26;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;animation:spDraw .42s cubic-bezier(.22,1,.36,1) 1.08s forwards}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+.sp-shine{fill:var(--bg);opacity:0;animation:spShine .6s ease-out 1.22s both}
+@keyframes spShine{0%{opacity:.35;x:-200px}100%{opacity:0;x:620px}}
+.sp-ring{position:absolute;inset:-22px;width:calc(100% + 44px);height:calc(100% + 44px);transform:rotate(-90deg)}
+.sp-ring circle{fill:none;stroke:var(--text);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:578;stroke-dashoffset:578;opacity:.22;animation:spRing .9s cubic-bezier(.22,1,.36,1) .55s forwards}
+@keyframes spRing{to{stroke-dashoffset:0}}
+.sp-glow{position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--text) 14%,transparent),transparent);opacity:0;animation:spGlow 1.2s ease-out .5s both}
+@keyframes spGlow{0%{opacity:0;scale:.6}40%{opacity:1}100%{opacity:.5;scale:1.15}}
+.sp-word{font:800 30px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:-.04em;display:flex;margin-top:8px}
+.sp-word span{display:inline-block;opacity:0;animation:spLetter .38s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1.0s + var(--i)*28ms)}
+@keyframes spLetter{from{opacity:0;translate:0 14px;filter:blur(4px)}to{opacity:1;translate:0 0;filter:none}}
+.sp-tag{font-size:14px;color:var(--sub);opacity:0;animation:spTag .4s ease-out 1.42s both}
+@keyframes spTag{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+html.splashing,html.splashing body{overflow:hidden}
+html.splash-reveal #app>*{animation:tybUp .45s cubic-bezier(.22,1,.36,1) both}
+html.splash-reveal #app>*:nth-child(2){animation-delay:.05s}html.splash-reveal #app>*:nth-child(3){animation-delay:.1s}html.splash-reveal #app>*:nth-child(4){animation-delay:.15s}html.splash-reveal #app>*:nth-child(n+5){animation-delay:.2s}
+html.splash-reveal #tabbar{animation:spBar .5s cubic-bezier(.22,1,.36,1) .15s both}
+@keyframes spBar{from{translate:0 40px;opacity:0}to{translate:0 0;opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}#splash.out{animation:spFade .3s forwards!important}@keyframes spFade{to{opacity:0}}}
+/* saved: the + turns into a tick with a spring, then back */
+#fab{position:relative}
+#fab.saved{animation:fabPop .9s cubic-bezier(.34,1.56,.64,1);color:transparent!important}
+#fab.saved::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:600;color:var(--bg)}
+@keyframes fabPop{0%{scale:1}25%{scale:.82}55%{scale:1.12}100%{scale:1}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true" onclick="window.tybSplashEnd&&tybSplashEnd()">
+ <div class="sp-stage">
+  <div class="sp-glow"></div>
+  <svg class="sp-ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92"/></svg>
+  <svg class="sp-mark" viewBox="0 0 512 512">
+   <rect class="sp-tile" x="0" y="0" width="512" height="512" rx="256"/>
+   <g transform="translate(-12 2)">
+    <rect class="sp-stem" x="138" y="96" width="70" height="316" rx="6"/>
+    <circle class="sp-bowl" cx="292" cy="296" r="116"/>
+    <path class="sp-rupee" d="M248 236h88M248 278h88M248 236h30a42 42 0 0 1 0 84h-30l66 58"/>
+   </g>
+   <rect class="sp-shine" x="-200" y="-40" width="120" height="640" transform="rotate(20 256 256)"/>
+  </svg>
+ </div>
+ <div class="sp-word">track your bucks</div>
+ <div class="sp-tag">Spend calm. Save more.</div>
+</div>
+<script>
+(function(){var sp=document.getElementById('splash');var q=location.search,skip=/[?&](add|pay|an)=/.test(q);
+ var seen=false;try{seen=sessionStorage.getItem('tyb.splash')==='1';sessionStorage.setItem('tyb.splash','1')}catch(e){}
+ if(skip||seen){sp.remove();return}
+ var w=sp.querySelector('.sp-word');w.innerHTML='track your bucks'.split('').map(function(c,i){return '<span style="--i:'+i+'">'+(c===' '?'&nbsp;':c)+'</span>'}).join('');
+ document.documentElement.classList.add('splashing');
+ var done=false;window.tybSplashEnd=function(){if(done)return;done=true;sp.classList.add('out');document.documentElement.classList.remove('splashing');document.documentElement.classList.add('splash-reveal');
+  setTimeout(function(){sp.remove();document.documentElement.classList.remove('splash-reveal')},560)};
+ var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;setTimeout(window.tybSplashEnd,rm?500:1750)})();
+</script>
 <div id="app"></div>
 
 <nav id="tabbar">
@@ -3716,6 +3784,7 @@ const A={
       if(a&&a.type!=='card'&&d.fromSms.bal!=null){a.opening=Math.round(((+a.opening||0)+d.fromSms.bal-balance(a))*100)/100;synced=' · balance synced'}
       if(a&&a.type==='card'&&d.fromSms.lim!=null&&+a.limit){a.opening=Math.round(((+a.opening||0)+(+a.limit-d.fromSms.lim)-balance(a))*100)/100;synced=' · card synced'}}
     S.lastAccId=t.accId;window._lastSaved=t;if(d.viaApp){prefs.payAcc=prefs.payAcc||{};prefs.payAcc[d.viaApp]=t.accId;savePrefs();if(!t.note){t.note='via '+d.viaName}}save();document.body.classList.remove('sheet-open');draft=null;render();
+    try{const f=$('#fab');if(f){f.classList.remove('saved');void f.offsetWidth;f.classList.add('saved');setTimeout(()=>f.classList.remove('saved'),950)}}catch(e){}
     sfx(t.type==='income'?'income':t.type==='transfer'||t.type==='goal'?'transfer':cat(t.catId).fixed?'bill':'pay');
     if(t.goalId){const g=goalOf(t.goalId);if(g&&goalInfo(g).done&&(t.dir||t.goalDir)!=='out')toast('🎉 Goal reached: '+g.name)}
     if(synced){toast(`Saved${synced}`);return}
