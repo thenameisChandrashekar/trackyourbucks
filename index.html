@@ -1003,6 +1003,12 @@ h2 button,h2 a,.backbtn,.shead button,.duebtn,.locknote button,#tabbar button.on
 <input type="file" id="importer" accept="application/json,.json" hidden>
 
 <script>
+/* old address: go to trackyourbucks.com automatically, taking this phone's data along the first time */
+(function(){if(!/github\.io$/.test(location.hostname))return;var q=location.search,to='https://trackyourbucks.com/';
+try{var d={},has=false;if(!localStorage.getItem('tyb.movedOut')){['kharcha.v1','kharcha.prefs','kharcha.inbox'].forEach(function(k){var v=localStorage.getItem(k);if(v!=null){d[k]=v;if(k==='kharcha.v1')has=true}})}
+if(has){var b=btoa(Array.from(new TextEncoder().encode(JSON.stringify({v:1,data:d})),function(c){return String.fromCharCode(c)}).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+if(b.length<=1800000){localStorage.setItem('tyb.movedOut',String(Date.now()));document.documentElement.style.visibility='hidden';location.replace(to+q+'#move='+b);return}}
+else{document.documentElement.style.visibility='hidden';location.replace(to+q);return}}catch(e){}})();
 /* moving from the old address: data arrives in the #move= fragment (never sent to any server) */
 (function(){try{if(/android-app:\/\//.test(document.referrer))localStorage.setItem('tyb.twa','1')}catch(e){}
 if(!location.hash.startsWith('#move='))return;var b=location.hash.slice(6);history.replaceState(null,'',location.pathname+location.search);
