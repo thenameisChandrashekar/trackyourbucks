@@ -3616,6 +3616,7 @@ const A={
     sfx('save');toast('Tap “Add All” to save the reminders in Calendar')},
   addMoney(id){const from=S.accounts.find(a=>a.type==='bank')||S.accounts.find(a=>a.type==='cash');A.add({type:'transfer',toAccId:id,accId:from?from.id:null})},
   async signIn(buy){window._buyAfter=buy&&window._proPay?window._proPay.plan:(buy?(ui.proPlan||'yearly'):null);if(!cloudReady())return toast('Cloud backup is still loading — check your internet','warn');
+    if(cloudUser&&!buy){toast(S.setup?'Already signed in as '+cloudUser.email:'Signed in as '+cloudUser.email+'. No saved data on this account yet — enter your income and tap Next to start.');return}
     try{window._signingIn=true;await Cloud.signIn()}catch(e){if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('Sign-in failed: '+(e.code||e.message),'danger')}},
   async signOut(){if(!confirm('Log out? Your data stays on this phone, and comes back from the cloud when you log in again.'))return;await Cloud.signOut();A.close();render();toast('Logged out')},
   async syncNow(){await syncWithCloud(true);if(cloudState!=='error')sfx('save');render()},
@@ -4286,6 +4287,7 @@ if (window.FIREBASE_CONFIG) try {
     async signIn() {
       if (/github\.io$/.test(location.hostname) && typeof moveSite === 'function') { moveSite(true); return; }
       const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      if (/Android/i.test(navigator.userAgent) && location.hostname === window.FIREBASE_CONFIG.authDomain) { await signInWithRedirect(auth, p); return; }
       try { await signInWithPopup(auth, p); }
       catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) await signInWithRedirect(auth, p); else throw e; }
     },
@@ -4313,7 +4315,7 @@ if (window.FIREBASE_CONFIG) try {
       return { ent: e.exists() ? e.data() : null, req: r.exists() ? r.data() : null }; },
   };
   getRedirectResult(auth).catch(() => {});
-  if (new URLSearchParams(location.search).get('signin') === '1') { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => { if (!auth.currentUser) window.Cloud.signIn().catch(() => {}); }, 900); }
+  if (new URLSearchParams(location.search).get('signin') === '1') { history.replaceState(null, '', location.pathname + location.hash); (auth.authStateReady ? auth.authStateReady() : new Promise(r => setTimeout(r, 1500))).then(() => { if (!auth.currentUser) window.Cloud.signIn().catch(() => {}); }); }
   onAuthStateChanged(auth, u => window.onCloudUser && window.onCloudUser(u));
 } catch (e) { console.warn('Cloud backup unavailable (offline?)', e); }
 </script>
