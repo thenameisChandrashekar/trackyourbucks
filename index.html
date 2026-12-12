@@ -1154,6 +1154,23 @@ body{overscroll-behavior-y:contain}
 .sp-cur{display:none;fill:var(--text);font-weight:900;font-family:system-ui,sans-serif}
 #splash.cur .sp-rupee{display:none}#splash.cur .sp-cur{display:block;transform-box:fill-box;transform-origin:50% 50%;animation:spBowl .7s cubic-bezier(.34,1.56,.64,1) 2.5s both}
 #splash.cur.loc .sp-cur{fill:var(--bg)}
+
+/* v91 autopay hub */
+.aphero{display:flex;gap:10px;padding:14px 16px;margin-bottom:12px}.aphero>div{flex:1}.aphero small{display:block;color:var(--sub);font-size:12px;font-weight:600}.aphero b{display:block;font-size:24px;font-weight:900;letter-spacing:-.02em}.aphero span{font-size:12px;color:var(--sub)}
+.aprow .apr{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.aprow .apr small{font-size:11px;color:var(--sub)}.aprow .apsoon{color:var(--z-warn,#e8a317)!important;font-weight:800}.aprow.off{opacity:.55}
+.apm{display:inline-block;margin-top:3px;font-size:11px!important;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--text) 7%,transparent)}
+.apchg{font-size:11px;font-weight:800}a.row{color:inherit;text-decoration:none}.apchg.up{color:var(--z-danger,#e2574c)}.apchg.dn{color:var(--z-safe,#2e9e66)}
+
+/* v92 Bucks Split */
+.sghero{display:flex;gap:12px;align-items:center;padding:14px}.sghero b{display:block;font-size:15px}.sghero small{display:block;color:var(--sub);margin-top:4px;line-height:1.35}
+.sgbal{text-align:center;padding:18px 14px}.sgbal small{display:block;color:var(--sub);font-weight:700}.sgbal b{display:block;font-size:34px;font-weight:900;letter-spacing:-.03em;margin:2px 0}.sgbal span{font-size:12px;color:var(--sub)}
+.sgbal.pos b,.pos{color:var(--z-safe,#2e9e66)}.sgbal.neg b,.neg{color:var(--z-danger,#e2574c)}
+.sgbtns{display:flex;gap:10px;margin-top:12px}.sgbtns .btn{flex:1;margin:0}
+.sgmem{display:flex;flex-wrap:wrap;gap:8px}.sgmem span{padding:7px 12px;border-radius:99px;background:var(--card);font-weight:700;font-size:13px;border:1px solid var(--line,rgba(0,0,0,.08))}.sgmem i{font-style:normal;margin-left:4px}
+.sgshare{display:flex;flex-direction:column;align-items:flex-end}.sgshare small{font-size:11px;color:var(--sub)}
+.sgmode{float:right;display:inline-flex;gap:4px}.sgmode button{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--card);font-weight:700;text-transform:none;letter-spacing:0}.sgmode button.on{background:var(--text);color:var(--bg)}
+.sgsr{gap:10px;display:flex;width:100%;box-sizing:border-box}.sgsr input[type=checkbox]{width:20px;height:20px;accent-color:var(--text)}.sgex{width:90px;text-align:right;padding:6px 8px;border-radius:8px;border:1px solid var(--line,rgba(0,0,0,.15));background:var(--bg);color:var(--text)}
+.btn.danger{color:var(--z-danger,#e2574c)!important}
 </style>
 </head>
 <body>
@@ -1713,7 +1730,8 @@ function findDuplicate(t){const d0=Date.parse(t.date);return S.txns.find(x=>x.id
 
 /* --- recurring --- */
 const FREQS=[['none','Once'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['yearly','Yearly']];
-function nextDate(ds,f){const[y,m,d]=ds.split('-').map(Number);const dt=f==='daily'?new Date(y,m-1,d+1):f==='weekly'?new Date(y,m-1,d+7):f==='yearly'?new Date(y+1,m-1,Math.min(d,new Date(y+1,m,0).getDate())):new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));return isoDate(dt)}
+function nextDate(ds,f){const[y,m,d]=ds.split('-').map(Number);const mo=f==='quarterly'?3:f==='halfyearly'?6:1;if(mo>1){const t=new Date(y,m-1+mo,1);return isoDate(new Date(t.getFullYear(),t.getMonth(),Math.min(d,new Date(t.getFullYear(),t.getMonth()+1,0).getDate())))}
+  const dt=f==='daily'?new Date(y,m-1,d+1):f==='weekly'?new Date(y,m-1,d+7):f==='yearly'?new Date(y+1,m-1,Math.min(d,new Date(y+1,m,0).getDate())):new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));return isoDate(dt)}
 function runRecurring(){
   if(!S.recurring||!S.recurring.length)return 0;let n=0;const td=today();
   for(const r of S.recurring){let guard=0;while(r.active!==false&&r.next<=td&&(!r.end||r.next<=r.end)&&guard++<400){
@@ -1995,7 +2013,7 @@ async function syncWithCloud(interactive){
     if(interactive)toast('Backed up ✓');
   }catch(e){cloudState='error';console.warn(e);if(interactive)toast('Sync failed: '+(e.code||e.message),'danger')}
 }
-window.onCloudUser=u=>{if(u&&!cloudUser&&window._signingIn){sfx('unlock');window._signingIn=false}cloudUser=u;if(u){setTimeout(()=>{cloudHello(u);cloudSync()},2500);setTimeout(()=>proSync(true),800);setTimeout(()=>{try{Cloud.watch&&Cloud.watch(r=>applyProStatus(r,true),items=>items.forEach(it=>(prefs.srvSince=Math.max(+prefs.srvSince||0,+it.at||0),savePrefs(),notify(it.cat||'app',it.title||'Track your Bucks',it.body||'',{act:it.act||'',key:'srv-'+it.id,at:it.at||Date.now(),system:true}))))}catch(e){console.warn(e)}pushRegister()},1500);if(window._buyAfter){const b=window._buyAfter;window._buyAfter=null;setTimeout(()=>proPaySheet(b),600)}}cloudState=u?'syncing':'signedout';if(u)syncWithCloud(false).then(()=>{if(!locked&&!document.body.classList.contains('sheet-open'))render()});else if(!locked)render()};
+window.onCloudUser=u=>{if(u)setTimeout(()=>{try{sgStartAll();if(prefs.sgPending){const c=prefs.sgPending;delete prefs.sgPending;savePrefs();A.sgJoin(c)}}catch(e){}},3000);if(u&&!cloudUser&&window._signingIn){sfx('unlock');window._signingIn=false}cloudUser=u;if(u){setTimeout(()=>{cloudHello(u);cloudSync()},2500);setTimeout(()=>proSync(true),800);setTimeout(()=>{try{Cloud.watch&&Cloud.watch(r=>applyProStatus(r,true),items=>items.forEach(it=>(prefs.srvSince=Math.max(+prefs.srvSince||0,+it.at||0),savePrefs(),notify(it.cat||'app',it.title||'Track your Bucks',it.body||'',{act:it.act||'',key:'srv-'+it.id,at:it.at||Date.now(),system:true}))))}catch(e){console.warn(e)}pushRegister()},1500);if(window._buyAfter){const b=window._buyAfter;window._buyAfter=null;setTimeout(()=>proPaySheet(b),600)}}cloudState=u?'syncing':'signedout';if(u)syncWithCloud(false).then(()=>{if(!locked&&!document.body.classList.contains('sheet-open'))render()});else if(!locked)render()};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 const ui={tab:prefs.start||'home',ym:curYM(),ob:0,q:'',f:'all',act:'list',range:{preset:'month'}};
@@ -2552,7 +2570,7 @@ const INBOX_KEY='kharcha.inbox';
 let inbox=(()=>{try{return JSON.parse(localStorage.getItem(INBOX_KEY))||[]}catch(e){return[]}})();
 const saveInbox=()=>{try{localStorage.setItem(INBOX_KEY,JSON.stringify(inbox.slice(0,150)))}catch(e){}};
 const NCAT={pay:['gemp','Payments & Pro'],bills:['cal','Bills & dues'],budget:['target','Budget alerts'],auto:['repeat','Recurring & autopay'],family:['family','Family'],fun:['trophy','Achievements & tips'],app:['bell','Track your Bucks updates']};
-const NACT={pro:()=>A.pro(),upcoming:()=>A.upcoming(),budget:()=>A.tab('budget'),badges:()=>A.badges(),family:()=>A.family(),recur:()=>A.recurSheet(),home:()=>A.tab('home'),txns:()=>A.tab('txns'),whatsnew:()=>A.whatsNew(),recap:()=>A.recap()};
+const NACT={bsplit:()=>A.bsplit(),autopay:()=>A.apHub(),pro:()=>A.pro(),upcoming:()=>A.upcoming(),budget:()=>A.tab('budget'),badges:()=>A.badges(),family:()=>A.family(),recur:()=>A.recurSheet(),home:()=>A.tab('home'),txns:()=>A.tab('txns'),whatsnew:()=>A.whatsNew(),recap:()=>A.recap()};
 const unread=()=>inbox.filter(n=>!n.read).length;
 function updateBell(){document.querySelectorAll('.bellbadge').forEach(b=>{const n=unread();b.textContent=n>9?'9+':n;b.style.display=n?'':'none'})}
 function systemNotify(title,body,act,tag){if(!('Notification' in window)||Notification.permission!=='granted')return;
@@ -3130,6 +3148,141 @@ function moneyFX(t,opt){try{
     sp.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height*.35}px`;lay.appendChild(sp);sp.animate([{transform:'translate(0,0) rotate(45deg) scale(.4)',opacity:1},{transform:`translate(${Math.cos(a)*dd}px,${Math.sin(a)*dd}px) rotate(45deg) scale(1)`,opacity:0}],{duration:640,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>sp.remove()}
     tgt.classList.add('lit')},1150);
   setTimeout(end,1800)}catch(e){console.warn(e)}}
+
+/* ---------- v91: Autopay hub — every mandate, subscription, SIP and EMI in one place ---------- */
+const AP_METHODS=[['upi','UPI AutoPay'],['card','Card standing instruction'],['nach','Bank NACH / ECS'],['wallet','Wallet / app'],['other','Other']];
+const AP_APPS=[['gpay','Google Pay','tez://upi/'],['phonepe','PhonePe','phonepe://'],['paytm','Paytm','paytmmp://'],['bhim','BHIM','bhim://'],['cred','CRED','credpay://'],['amazon','Amazon Pay','amazonpay://'],['bank','Bank app',''],['other','Other','']];
+const AP_FREQ=[['weekly','Weekly'],['monthly','Monthly'],['quarterly','Quarterly'],['halfyearly','Half-yearly'],['yearly','Yearly']];
+const apPerMonth=(amt,f)=>f==='weekly'?amt*52/12:f==='quarterly'?amt/3:f==='halfyearly'?amt/6:f==='yearly'?amt/12:amt;
+function autopayItems(){const out=[],td=today();
+  (S.recurring||[]).filter(r=>r.type==='expense').forEach(r=>out.push({k:'recur',id:r.id,name:r.note||(cat(r.catId)||{}).name||'Autopay',amt:+r.amount||0,next:r.next,freq:r.freq,acc:r.accId,on:r.active!==false&&(!r.end||r.next<=r.end),m:r.mandate||null,icon:catIco(cat(r.catId)||{},40),prev:r.prevAmount}));
+  S.categories.filter(c=>c.fixed&&!c.parent&&c.autopay&&c.dueDay).forEach(c=>out.push({k:'bill',id:c.id,name:c.name,amt:budgetFor(c,curYM())||+c.budget||0,next:nextBillDate(c),freq:{m:'monthly',q:'quarterly',h:'halfyearly',y:'yearly'}[c.bfreq||'m']||'monthly',acc:c.autoAcc,on:true,m:null,icon:catIco(c,40)}));
+  S.accounts.filter(a=>a.type==='loan'&&a.dueDay&&+a.emi&&balance(a)>0).forEach(a=>out.push({k:'emi',id:a.id,name:a.name+' EMI',amt:+a.emi,next:isoDate(nextDue(a.dueDay)),freq:'monthly',acc:a.payFrom||'',on:true,m:{method:'nach'},icon:kIcon('doc',40)}));
+  return out.sort((a,b)=>(b.on-a.on)||a.next.localeCompare(b.next))}
+function autopayHubHTML(){const L=autopayItems(),on=L.filter(x=>x.on),mo=on.reduce((a,x)=>a+apPerMonth(x.amt,x.freq),0),td=today(),wk=isoDate(new Date(Date.now()+7*864e5));
+  const soon=on.filter(x=>x.next>=td&&x.next<=wk),soonAmt=soon.reduce((a,x)=>a+x.amt,0);
+  const fl=f=>(AP_FREQ.find(x=>x[0]===f)||['','Monthly'])[1],ml=m=>m?((AP_METHODS.find(x=>x[0]===m.method)||['',''])[1]+(m.app?' · '+((AP_APPS.find(x=>x[0]===m.app)||['',''])[1]):'')):'';
+  const row=x=>{const dd=Math.round((new Date(x.next)-new Date(td))/864e5),when=!x.on?'Paused':dd<0?'Overdue':dd===0?'Due today':dd===1?'Due tomorrow':'Due in '+dd+' days';
+    const chg=x.prev&&x.prev!==x.amt?`<span class="apchg ${x.amt>x.prev?'up':'dn'}">${x.amt>x.prev?'▲':'▼'} ${inr(Math.abs(x.amt-x.prev))}</span>`:'';
+    return`<button class="row aprow ${x.on?'':'off'}" onclick="A.apOpen('${x.k}','${x.id}')">${x.icon}<span class="rt"><b>${esc(x.name)}</b><small>${fl(x.freq)} · ${fmtD(x.next)}${x.acc&&acc(x.acc)?' · '+esc(acc(x.acc).name):''}</small>${x.m?`<small class="apm">${ml(x.m)}</small>`:''}</span><span class="apr"><b>${inr(x.amt)}</b>${chg}<small class="${dd<=1&&x.on?'apsoon':''}">${when}</small></span></button>`};
+  return`<div class="grab"></div><div class="shead"><button onclick="A.close()">Close</button><b>Autopay hub</b><button onclick="A.apNew()">+ Add</button></div>
+  <div class="card aphero"><div><small>Committed every month</small><b>${inr(mo)}</b></div><div><small>Next 7 days</small><b>${inr(soonAmt)}</b><span>${soon.length} debit${soon.length===1?'':'s'}</span></div></div>
+  ${L.length?`<div class="list">${L.map(row).join('')}</div>`:`<div class="card" style="text-align:center;padding:22px"><b>No autopays yet</b><p class="note">Add your UPI AutoPay, card subscriptions, SIPs and EMIs. We alert you before each debit and log it on the day.</p></div>`}
+  <p class="note">Track your Bucks can’t move money by itself. To pause or cancel a mandate, open the item and tap the app button — then go to its Autopay / Mandates section.</p>`}
+function apFormHTML(r){const m=r.mandate||{};const cats=S.categories.filter(c=>!c.parent);const accs=S.accounts.filter(a=>['bank','card','cash'].includes(a.type)&&!a.hidden);
+  return`<div class="grab"></div><div class="shead"><button onclick="A.apHub()">‹ Back</button><b>${r.id?'Edit autopay':'New autopay'}</b><button onclick="A.apSave('${r.id||''}')">Save</button></div>
+  <div class="form">
+   <label><span>Name</span><input id="ap-n" placeholder="e.g. Netflix, SIP, Insurance" value="${esc(r.note||'')}"></label>
+   <label><span>Amount</span><input id="ap-a" inputmode="decimal" placeholder="${CSYM()}0" value="${r.amount||''}"></label>
+   <label><span>How often</span><select id="ap-f">${AP_FREQ.map(([k,l])=>`<option value="${k}" ${(r.freq||'monthly')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label><span>Next debit date</span><input id="ap-d" type="date" value="${r.next||today()}"></label>
+   <label><span>Category</span><select id="ap-c">${cats.map(c=>`<option value="${c.id}" ${r.catId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+   <label><span>Paid from</span><select id="ap-acc">${accs.map(a=>`<option value="${a.id}" ${r.accId===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>
+   <label><span>Mandate type</span><select id="ap-m">${AP_METHODS.map(([k,l])=>`<option value="${k}" ${(m.method||'upi')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label><span>Managed in</span><select id="ap-app">${AP_APPS.map(([k,l])=>`<option value="${k}" ${(m.app||'gpay')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label><span>Alert me</span><select id="ap-al">${[['0','On the day'],['1','1 day before'],['2','2 days before'],['3','3 days before']].map(([v,l])=>`<option value="${v}" ${String(m.alert??1)===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  </div>
+  <p class="note">It’s logged automatically on the debit date, and counts in your budget like any other expense.</p>`}
+function apDetailHTML(k,id){const x=autopayItems().find(y=>y.k===k&&y.id===id);if(!x)return'';const app=x.m&&AP_APPS.find(a=>a[0]===x.m.app);
+  const hist=S.txns.filter(t=>k==='recur'?t.recurId===id:k==='bill'?t.catId===id:false).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  return`<div class="grab"></div><div class="shead"><button onclick="A.apHub()">‹ Back</button><b>${esc(x.name)}</b><button>${k==='recur'?`<span onclick="A.apEdit('${id}')">Edit</span>`:''}</button></div>
+  <div class="card aphero"><div><small>Next debit</small><b>${inr(x.amt)}</b><span>${fmtD(x.next)}</span></div><div><small>Per month</small><b>${inr(apPerMonth(x.amt,x.freq))}</b></div></div>
+  <div class="list">
+   ${k==='recur'?`<button class="row" onclick="A.apToggle('${id}')">${kIcon('play',32)}<span class="rt"><b>${x.on?'Pause in Track your Bucks':'Resume'}</b><small>${x.on?'Stops auto-logging. Remember to pause the mandate in your app too.':'Logs again from the next date'}</small></span></button>`:''}
+   ${app&&app[2]?`<a class="row" href="${app[2]}">${kIcon('phone',32)}<span class="rt"><b>Open ${app[1]}</b><small>Go to Autopay / Mandates to pause, change or cancel</small></span></a>`:''}
+   ${k==='bill'?`<button class="row" onclick="A.editCat('${id}')">${kIcon('wrench',32)}<span class="rt"><b>Edit bill</b><small>Amount, due date, autopay account</small></span></button>`:''}
+   ${k==='emi'?`<button class="row" onclick="A.accSheet&&A.accSheet('${id}')">${kIcon('doc',32)}<span class="rt"><b>Loan details</b><small>EMI, interest and payoff</small></span></button>`:''}
+   ${k==='recur'?`<button class="row danger" onclick="A.apDel('${id}')">${kIcon('receipt',32)}<span class="rt"><b>Remove from hub</b><small>Past entries stay</small></span></button>`:''}
+  </div>
+  ${hist.length?`<div class="lab" style="margin-top:14px">Recent debits</div><div class="list">${hist.map(t=>`<div class="row"><span class="rt"><b>${fmtD(t.date)}</b></span><b>${inr(t.amount)}</b></div>`).join('')}</div>`:''}`}
+function autopayAlerts(){try{const td=today();(S.recurring||[]).filter(r=>r.mandate&&r.active!==false).forEach(r=>{const al=+(r.mandate.alert??1),dd=Math.round((new Date(r.next)-new Date(td))/864e5);
+  if(dd>=0&&dd<=al)notify('bill',dd===0?`Autopay today: ${r.note||'Autopay'}`:`Autopay in ${dd} day${dd>1?'s':''}: ${r.note||'Autopay'}`,`${inr(r.amount)} from ${(acc(r.accId)||{}).name||'your account'} on ${fmtD(r.next)}. Keep enough balance.`,{act:'autopay',key:'ap-'+r.id+'-'+r.next})})}catch(e){}}
+
+/* ---------- v92: Bucks Split — shared groups that stay in sync with your own budget ---------- */
+const SG={live:{},unsub:{}};   // code -> {g, items}
+const sgMe=()=>{try{return Cloud.uid()}catch(e){return null}};
+const sgList=()=>S.bsplit||(S.bsplit=[]);
+function sgAcc(code,name){let a=S.accounts.find(x=>x.split===code);if(!a){a={id:uid(),name:'Bucks Split · '+(name||'Group'),type:'bank',opening:0,color:5,split:code};S.accounts.push(a)}else if(name&&a.name!=='Bucks Split · '+name)a.name='Bucks Split · '+name;return a}
+function sgCat(){let c=S.categories.find(x=>x.name==='Group expense'&&!x.parent);if(!c){c={id:uid(),icon:'family',emoji:'',name:'Group expense',budget:0,fixed:false};S.categories.push(c)}return c}
+function sgName(g,u){return u===sgMe()?'You':(g&&g.members&&g.members[u]&&g.members[u].name)||'Member'}
+/* balances: positive = others owe this member */
+function sgBalances(g,items){const b={};Object.keys((g&&g.members)||{}).forEach(u=>b[u]=0);
+  items.forEach(it=>{if(it.type==='exp'){b[it.paidBy]=(b[it.paidBy]||0)+(+it.amount||0);Object.entries(it.split||{}).forEach(([u,v])=>b[u]=(b[u]||0)-(+v||0))}
+    else if(it.type==='settle'){b[it.from]=(b[it.from]||0)+(+it.amount||0);b[it.to]=(b[it.to]||0)-(+it.amount||0)}});
+  Object.keys(b).forEach(k=>b[k]=Math.round(b[k]*100)/100);return b}
+function sgSimplify(b){const cr=[],db=[];Object.entries(b).forEach(([u,v])=>{if(v>.009)cr.push([u,v]);else if(v<-.009)db.push([u,-v])});cr.sort((x,y)=>y[1]-x[1]);db.sort((x,y)=>y[1]-x[1]);const out=[];let i=0,j=0;
+  while(i<db.length&&j<cr.length){const m=Math.min(db[i][1],cr[j][1]);out.push({from:db[i][0],to:cr[j][0],amt:Math.round(m*100)/100});db[i][1]-=m;cr[j][1]-=m;if(db[i][1]<.01)i++;if(cr[j][1]<.01)j++}return out}
+/* mirror the group into my own entries so every penny is in my budget and accounts */
+function sgReconcile(code){const L=SG.live[code],me=sgMe();if(!L||!L.g||!me)return;const g=L.g,sa=sgAcc(code,g.name),gc=sgCat(),def=(S.accounts.find(a=>a.id===S.lastAccId&&!a.split)||S.accounts.find(a=>['bank','cash'].includes(a.type)&&!a.split)||{}).id;
+  const want={};
+  L.items.forEach(it=>{const pre=code+':'+it.id+':';
+    if(it.type==='exp'){const mine=+((it.split||{})[me])||0,paid=it.paidBy===me,pa=(it.payAcc&&it.by===me&&it.payAcc)||def;
+      if(mine>0)want[pre+'e']={type:'expense',amount:mine,accId:paid?pa:sa.id,catId:(it.by===me&&it.catId&&cat(it.catId)&&it.catId)||(S.sgCats&&S.sgCats[pre+'e'])||gc.id,date:it.date,note:it.desc+' · '+g.name};
+      if(paid&&(+it.amount-mine)>.009)want[pre+'o']={type:'transfer',amount:Math.round((+it.amount-mine)*100)/100,accId:pa,toAccId:sa.id,date:it.date,note:'Paid for others · '+it.desc}}
+    else if(it.type==='settle'){const pa=(it.payAcc&&it.by===me&&it.payAcc)||def;
+      if(it.from===me)want[pre+'s']={type:'transfer',amount:+it.amount,accId:pa,toAccId:sa.id,date:it.date,note:'Settled with '+sgName(g,it.to)};
+      if(it.to===me)want[pre+'s']={type:'transfer',amount:+it.amount,accId:sa.id,toAccId:pa,date:it.date,note:'Received from '+sgName(g,it.from)}}});
+  let ch=0;const have={};S.txns.forEach(t=>{if(t.sg&&t.sg.startsWith(code+':'))have[t.sg]=t});
+  Object.entries(want).forEach(([k,w])=>{const t=have[k];if(!t){S.txns.push({id:uid(),...w,sg:k,ts:Date.now()});ch++}else{const keepCat=t.catId;Object.assign(t,w);if(k.endsWith(':e')&&keepCat&&t.catId===gc.id)t.catId=keepCat;ch++}});
+  Object.keys(have).forEach(k=>{if(!want[k]){S.txns=S.txns.filter(t=>t.sg!==k);ch++}});
+  const e=sgList().find(x=>x.code===code);if(e){e.name=g.name;e.bal=sgBalances(g,L.items)[me]||0}
+  if(ch){save();_bc&&_bc.clear()}}
+function sgWatch(code){if(SG.unsub[code]||!window.Cloud||!sgMe())return;SG.live[code]=SG.live[code]||{g:null,items:[]};let first=true;
+  SG.unsub[code]=Cloud.sgWatch(code,(k,v)=>{const L=SG.live[code];if(k==='g')L.g=v;else if(k==='i'){
+      if(!first){const me=sgMe();v.filter(it=>it.by!==me&&!L.items.some(o=>o.id===it.id)).forEach(it=>{notify('family',`${L.g?L.g.name:'Bucks Split'}: ${sgName(L.g,it.by)} added ${it.type==='settle'?'a settle-up':esc(it.desc||'an expense')}`,`${inr(it.amount)}${it.type==='exp'&&it.split&&it.split[me]?' · your share '+inr(it.split[me]):''}`,{act:'bsplit',key:'sg-'+it.id})})}
+      first=false;L.items=v}
+    else if(k==='err')return;
+    if(L.g&&L.g.memberIds&&!L.g.memberIds.includes(sgMe()))return;
+    sgReconcile(code);if(ui.sgOpen===code&&document.body.classList.contains('sheet-open')&&!ui.sgForm)A.sgGroup(code,true);else if(!document.body.classList.contains('sheet-open'))render()})}
+function sgStartAll(){if(!sgMe())return;sgList().forEach(x=>sgWatch(x.code))}
+function sgCodeGen(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(10));r.forEach(x=>c+=A[x%A.length]);return c}
+
+function sgHomeHTML(){const L=sgList(),me=sgMe();
+  return`<div class="grab"></div><div class="shead"><button onclick="A.close()">Close</button><b>Bucks Split</b><button onclick="A.sgNew()">+ Group</button></div>
+  <div class="card sghero"><div class="sgart">${kIcon('family',52)}</div><div><b>Split bills with friends — and keep your own budget exact</b><small>Everyone in a group sees the same expenses live. Your share lands in your spending, and what friends owe you shows as a balance.</small></div></div>
+  ${!me?`<div class="card" style="text-align:center;padding:18px"><b>Sign in with Google to use Bucks Split</b><button class="btn" style="margin-top:10px" onclick="A.signIn()">Sign in with Google</button></div>`:''}
+  ${L.length?`<div class="list">${L.map(x=>{const b=x.bal||0;return`<button class="row" onclick="A.sgGroup('${x.code}')">${kIcon(x.icon||'family',40)}<span class="rt"><b>${esc(x.name||'Group')}</b><small>${b>.009?'You are owed':b<-.009?'You owe':'Settled up'}</small></span><b class="${b>.009?'pos':b<-.009?'neg':''}">${Math.abs(b)>.009?inr(Math.abs(b)):'✓'}</b></button>`}).join('')}</div>`:''}
+  ${me?`<div class="lab" style="margin-top:16px">Have an invite code?</div><div class="form"><label><span>Invite code</span><input id="sgJ" placeholder="10 letters" maxlength="12" style="text-transform:uppercase"></label></div><button class="btn ghost" style="margin-top:10px" onclick="A.sgJoin()">Join group</button>`:''}`}
+function sgNewHTML(){const nm=(cloudUser&&cloudUser.displayName||'').split(' ')[0];
+  return`<div class="grab"></div><div class="shead"><button onclick="A.bsplit()">‹ Back</button><b>New group</b><button onclick="A.sgCreate()">Create</button></div>
+  <div class="form"><label><span>Group name</span><input id="sgN" placeholder="e.g. Goa trip, Flatmates"></label><label><span>Your name in the group</span><input id="sgMe" value="${esc(nm)}" placeholder="Your name"></label></div>
+  <p class="note">You’ll get an invite link to send on WhatsApp. Friends join with Google sign-in.</p>`}
+function sgGroupHTML(code){const L=SG.live[code],me=sgMe();if(!L||!L.g)return`<div class="grab"></div><div class="shead"><button onclick="A.bsplit()">‹ Back</button><b>Bucks Split</b><button></button></div><div class="empty">Loading…</div>`;
+  const g=L.g,b=sgBalances(g,L.items),mine=b[me]||0,plan=sgSimplify(b),items=L.items.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.at||0)-(x.at||0));
+  const tot=L.items.filter(i=>i.type==='exp').reduce((a,i)=>a+(+i.amount||0),0);
+  return`<div class="grab"></div><div class="shead"><button onclick="A.bsplit()">‹ Back</button><b>${esc(g.name)}</b><button onclick="A.sgInvite('${code}')">Invite</button></div>
+  <div class="card sgbal ${mine>.009?'pos':mine<-.009?'neg':''}"><small>${mine>.009?'You are owed':mine<-.009?'You owe':'You’re all settled up'}</small><b>${Math.abs(mine)>.009?inr(Math.abs(mine)):'✓'}</b><span>Group spend ${inr(tot)} · ${Object.keys(g.members||{}).length} members</span></div>
+  <div class="sgbtns"><button class="btn" onclick="A.sgAdd('${code}')">+ Add expense</button><button class="btn ghost" onclick="A.sgSettle('${code}')">Settle up</button></div>
+  ${plan.length?`<div class="lab" style="margin-top:14px">Who owes whom</div><div class="list">${plan.map(p=>`<div class="row"><span class="rt"><b>${esc(sgName(g,p.from))} → ${esc(sgName(g,p.to))}</b></span><b>${inr(p.amt)}</b></div>`).join('')}</div>`:''}
+  <div class="lab" style="margin-top:14px">Members</div><div class="sgmem">${Object.keys(g.members||{}).map(u=>`<span class="${b[u]>.009?'pos':b[u]<-.009?'neg':''}">${esc(sgName(g,u))} <i>${b[u]>.009?'+':b[u]<-.009?'−':''}${Math.abs(b[u]||0)>.009?inr(Math.abs(b[u])):''}</i></span>`).join('')}</div>
+  <div class="lab" style="margin-top:14px">Activity</div>
+  ${items.length?`<div class="list">${items.map(it=>it.type==='exp'?`<button class="row" onclick="A.sgItem('${code}','${it.id}')">${kIcon('receipt',36)}<span class="rt"><b>${esc(it.desc||'Expense')}</b><small>${fmtD(it.date)} · ${esc(sgName(g,it.paidBy))} paid ${inr(it.amount)}</small></span><span class="sgshare"><small>${it.paidBy===me?'you lent':'your share'}</small><b class="${it.paidBy===me?'pos':'neg'}">${inr(it.paidBy===me?(+it.amount-(+((it.split||{})[me])||0)):(+((it.split||{})[me])||0))}</b></span></button>`:`<button class="row" onclick="A.sgItem('${code}','${it.id}')">${kIcon('handheart',36)}<span class="rt"><b>${esc(sgName(g,it.from))} paid ${esc(sgName(g,it.to))}</b><small>${fmtD(it.date)} · settle-up</small></span><b>${inr(it.amount)}</b></button>`).join('')}</div>`:'<div class="empty">No expenses yet. Add the first one.</div>'}
+  <button class="btn ghost danger" style="margin-top:18px" onclick="A.sgLeave('${code}')">Leave group</button>`}
+function sgAddHTML(code,it){const L=SG.live[code],g=L.g,me=sgMe(),mem=Object.keys(g.members||{}),f=ui.sgf;
+  const accs=S.accounts.filter(a=>['bank','cash','card'].includes(a.type)&&!a.hidden&&!a.split),cats=S.categories.filter(c=>!c.parent&&!c.fixed);
+  return`<div class="grab"></div><div class="shead"><button onclick="A.sgGroup('${code}')">‹ Back</button><b>${f.id?'Edit expense':'Add expense'}</b><button onclick="A.sgSaveExp('${code}')">Save</button></div>
+  <div class="form"><label><span>What for</span><input id="sgD" value="${esc(f.desc||'')}" placeholder="e.g. Dinner, Cab, Hotel" oninput="ui.sgf.desc=this.value"></label>
+  <label><span>Amount</span><input id="sgA" inputmode="decimal" value="${f.amount||''}" placeholder="${CSYM()}0" oninput="ui.sgf.amount=this.value;A.sgCalc()"></label>
+  <label><span>Paid by</span><select onchange="ui.sgf.paidBy=this.value;A.sgForm('${code}')">${mem.map(u=>`<option value="${u}" ${f.paidBy===u?'selected':''}>${esc(sgName(g,u))}</option>`).join('')}</select></label>
+  ${f.paidBy===me?`<label><span>Paid from</span><select onchange="ui.sgf.payAcc=this.value">${accs.map(a=>`<option value="${a.id}" ${f.payAcc===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`:''}
+  <label><span>Your share counts as</span><select onchange="ui.sgf.catId=this.value">${cats.map(c=>`<option value="${c.id}" ${f.catId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+  <label><span>Date</span><input type="date" value="${f.date}" onchange="ui.sgf.date=this.value"></label></div>
+  <div class="lab" style="margin-top:14px">Split <span class="sgmode"><button class="${f.mode==='eq'?'on':''}" onclick="ui.sgf.mode='eq';A.sgForm('${code}')">Equally</button><button class="${f.mode==='ex'?'on':''}" onclick="ui.sgf.mode='ex';A.sgForm('${code}')">Exact amounts</button></span></div>
+  <div class="list" id="sgSplit">${mem.map(u=>`<label class="row sgsr"><input type="checkbox" ${f.who[u]?'checked':''} onchange="ui.sgf.who['${u}']=this.checked;A.sgCalc()"><span class="rt"><b>${esc(sgName(g,u))}</b></span>${f.mode==='ex'?`<input class="sgex" inputmode="decimal" value="${f.ex[u]||''}" placeholder="0" oninput="ui.sgf.ex['${u}']=this.value;A.sgCalc()">`:`<b class="sgeq" data-u="${u}"></b>`}</label>`).join('')}</div>
+  <p class="note" id="sgCalcNote"></p>`}
+function sgShares(code){const f=ui.sgf,amt=Math.round((parseFloat(String(f.amount||'').replace(/[^0-9.]/g,''))||0)*100)/100,who=Object.keys(f.who).filter(u=>f.who[u]),out={};
+  if(f.mode==='ex'){who.forEach(u=>out[u]=Math.round((parseFloat(f.ex[u])||0)*100)/100)}
+  else if(who.length){const base=Math.floor(amt*100/who.length)/100;let rem=Math.round((amt-base*who.length)*100);who.forEach(u=>{out[u]=base+(rem>0?.01:0);rem--;out[u]=Math.round(out[u]*100)/100})}
+  return{amt,out,sum:Object.values(out).reduce((a,v)=>a+v,0)}}
+function sgSettleHTML(code){const L=SG.live[code],g=L.g,me=sgMe(),b=sgBalances(g,L.items),plan=sgSimplify(b),mineP=plan.filter(p=>p.from===me||p.to===me),f=ui.sgs;
+  const accs=S.accounts.filter(a=>['bank','cash','card'].includes(a.type)&&!a.hidden&&!a.split),mem=Object.keys(g.members||{}).filter(u=>u!==me);
+  return`<div class="grab"></div><div class="shead"><button onclick="A.sgGroup('${code}')">‹ Back</button><b>Settle up</b><button onclick="A.sgSaveSettle('${code}')">Save</button></div>
+  ${mineP.length?`<div class="list">${mineP.map(p=>`<button class="row" onclick="ui.sgs={dir:'${p.from===me?'pay':'get'}',who:'${p.from===me?p.to:p.from}',amount:'${p.amt}',payAcc:ui.sgs.payAcc};A.sgSettle('${code}',1)">${kIcon('handheart',34)}<span class="rt"><b>${p.from===me?'You pay '+esc(sgName(g,p.to)):esc(sgName(g,p.from))+' pays you'}</b><small>Tap to fill</small></span><b>${inr(p.amt)}</b></button>`).join('')}</div>`:'<div class="empty">Nothing to settle 🎉</div>'}
+  <div class="form" style="margin-top:12px"><label><span>Direction</span><select onchange="ui.sgs.dir=this.value"><option value="pay" ${f.dir==='pay'?'selected':''}>I paid them</option><option value="get" ${f.dir==='get'?'selected':''}>They paid me</option></select></label>
+  <label><span>Person</span><select onchange="ui.sgs.who=this.value">${mem.map(u=>`<option value="${u}" ${f.who===u?'selected':''}>${esc(sgName(g,u))}</option>`).join('')}</select></label>
+  <label><span>Amount</span><input inputmode="decimal" value="${f.amount||''}" placeholder="${CSYM()}0" oninput="ui.sgs.amount=this.value"></label>
+  <label><span>Account</span><select onchange="ui.sgs.payAcc=this.value">${accs.map(a=>`<option value="${a.id}" ${f.payAcc===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label></div>
+  <p class="note">Record the payment after you pay by UPI or cash. It updates everyone’s balance and your account.</p>`}
 /* ---------- rendering ---------- */
 function enterAnim(){const a=$('#app');if(!a)return;a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(enterAnim._t);enterAnim._t=setTimeout(()=>a.classList.remove('enter','dir-r','dir-l'),900);countUp(a)}
 function moveTabInd(){const bar=$('#tabbar');if(!bar)return;let ind=$('#tabind');if(!ind){ind=document.createElement('i');ind.id='tabind';bar.appendChild(ind)}
@@ -3336,7 +3489,7 @@ function vBudget(){
   if(tab==='tools')return`${top}
   ${toolGroup('Plan your month',toolRow('wand','Suggest budgets','Based on what you usually spend',"A.suggest()")+toolRow('cal','Customise this month','Change amounts for '+ymLabel(ui.ym)+' only',"A.monthSheet()",monthCustom(ui.ym)?'Custom':'')+toolRow('cal','Budget month starts','Match it to your salary day',"A.periodSheet()",'on the '+ord(startDay())))}
   ${toolGroup('Categories',toolRow('grid','Sub-categories','Add, remove or see them',"A.subCats()",S.categories.filter(c=>c.parent).length)+toolRow('scale','Needs · Wants · Savings','Choose which bucket each category belongs to',"A.nwSheet()"))}
-  ${toolGroup('Bills & reminders',toolRow('cal','Upcoming payments','Bills, cards and EMIs due soon',"A.upcoming()")+toolRow('bell','Add bill reminders to Calendar','Get alerts even when the app is closed',"A.calendar()")+toolRow('repeat','Recurring entries','Added automatically on their dates',"A.recurSheet()",(S.recurring||[]).length))}`;
+  ${toolGroup('Bills & reminders',toolRow('bolt','Autopay hub','Every mandate, subscription, SIP and EMI in one place',"A.apHub()")+toolRow('cal','Upcoming payments','Bills, cards and EMIs due soon',"A.upcoming()")+toolRow('bell','Add bill reminders to Calendar','Get alerts even when the app is closed',"A.calendar()")+toolRow('repeat','Recurring entries','Added automatically on their dates',"A.recurSheet()",(S.recurring||[]).length))}`;
   return`${top}
   <div class="card"><div class="stats3" style="margin:0;padding:0;border:0"><div>Budget<b>${inr(tb)}</b></div><div>Spent<b>${inr(st.spent)}</b></div><div>${tb-st.spent>=0?'Left':'Over'}<b style="${tb-st.spent<0?'color:var(--danger)':''}">${inr(Math.abs(tb-st.spent))}</b></div></div>
   <div class="bar"><i class="${tone(tb?st.spent/tb:0)}" style="width:${tb?Math.min(st.spent/tb,1)*100:0}%"></i></div>${tb?`<div class="zrow">${zoneTag(st.spent/tb)}<span class="zlegend"><i class="safe"></i>&lt;70% <i class="warn"></i>71–90% <i class="danger"></i>91%+</span></div>`:''}
@@ -3988,6 +4141,7 @@ function settingsBody(){
     ${row('bell','Notifications','Payments, bill dues and budget alerts',"A.notifSettings()",val(prefs.notify?'On':'Off')+chev)}
     ${row('grid','Sub-categories','Add, remove or see them by category',"A.subCats()",val(S.categories.filter(c=>c.parent).length)+chev)}`)}
   ${grp('Entries & reminders',`
+    ${row('bolt','Autopay hub','Every mandate, subscription, SIP and EMI in one place',"A.apHub()",val(autopayItems().filter(x=>x.on).length)+chev)}
     ${row('repeat','Recurring entries','Added automatically on their dates',"A.recurSheet()",val((S.recurring||[]).length)+chev)}
     ${row('alarm','Bill reminders','Add bill & EMI due dates to your calendar',"A.calendar()")}
     ${row('bell','Daily reminder','A calendar alarm to log your spends',"A.dailyReminder()",val(prefs.remindAt||'21:00')+chev)}
@@ -3999,6 +4153,7 @@ function settingsBody(){
     ${row('lock','App lock','PIN and Face ID',"L.sheet()",val(S.lock&&S.lock.pinHash?'On':'Off')+chev)}
     ${row('eyeoff','Hide amounts','Blur money on screen — tap to peek',"A.togglePrivacy();render()",sw(prefs.hideAmt))}`,'With app lock on, Track your Bucks also blurs itself in the app switcher.')}
   ${grp('Family & sharing',`
+    ${row('swap','Bucks Split','Split bills with friends, stays in sync with your budget',"A.bsplit()",val(sgList().length||'')+chev)}
     ${row('family','Family sharing','Budget together with your household',"A.family()",S.family?val(esc(S.family.name||'On'))+chev:'')}
     ${row('mega','Share Track your Bucks','Invite friends to track their money',"A.shareApp()")}
     ${!isStandalone()&&_installEvt?row('install','Install Track your Bucks app','Full-screen and works offline',"A.install()"):''}`)}
@@ -4324,6 +4479,49 @@ const A={
     S.favs=(S.favs||[]).concat({id:uid(),label:label.slice(0,30),type:d.type,amount:parseFloat(d.amt)||0,catId:d.catId,accId:d.accId,toAccId:d.toAccId,note:d.note,tags:d.tags||[]});save();sfx('save');toast('⭐ Saved as quick entry');renderAdd()},
   useFav(id){const f=(S.favs||[]).find(x=>x.id===id);if(!f)return;Object.assign(draft,{type:f.type,amt:f.amount?String(f.amount):'',catId:f.catId,accId:S.accounts.some(a=>a.id===f.accId)?f.accId:draft.accId,toAccId:f.toAccId,note:f.note||f.label,tags:(f.tags||[]).slice(),splits:null,view:'main'});renderAdd()},
   favDel(id){S.favs=(S.favs||[]).filter(x=>x.id!==id);save();renderAdd()},
+  bsplit(){ui.sgOpen=null;ui.sgForm=false;openSheet(sgHomeHTML());sgStartAll()},
+  sgNew(){openSheet(sgNewHTML())},
+  async sgCreate(){const name=($('#sgN').value||'').trim().slice(0,40),me=($('#sgMe').value||'').trim().slice(0,24)||'Me';if(!name)return toast('Group name','warn');if(!sgMe())return toast('Sign in first','warn');
+    const code=sgCodeGen();try{await Cloud.sgCreate(code,{name,members:{[sgMe()]:{name:me,at:Date.now()}},cur:prefs.cur||'INR'});sgList().push({code,name,bal:0});sgAcc(code,name);save();sgWatch(code);sfx('save');A.sgGroup(code);setTimeout(()=>A.sgInvite(code),600)}catch(e){toast('Couldn’t create: '+(e.code||e.message),'danger')}},
+  async sgJoin(code){code=String(code||($('#sgJ')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==10)return toast('The invite code has 10 letters','warn');if(!sgMe())return toast('Sign in with Google to use the invite','warn');
+    try{const g=await Cloud.sgGet(code);if(!g)return toast('That code isn’t valid','warn');const nm=prompt('Your name in the group',(cloudUser&&cloudUser.displayName||'').split(' ')[0]||'');if(nm===null)return;
+      await Cloud.sgJoin(code,(nm||'Friend').slice(0,24));if(!sgList().some(x=>x.code===code))sgList().push({code,name:g.name,bal:0});sgAcc(code,g.name);save();sgWatch(code);sfx('save');toast('Joined '+g.name);A.sgGroup(code)}catch(e){toast('Couldn’t join: '+(e.code||e.message),'danger')}},
+  sgGroup(code,quiet){ui.sgOpen=code;ui.sgForm=false;sgWatch(code);const h=sgGroupHTML(code);const sh=$('#sheet');if(quiet&&sh)sh.innerHTML=h;else openSheet(h)},
+  sgInvite(code){const L=SG.live[code],nm=L&&L.g?L.g.name:'our group',url=location.origin+location.pathname.replace(/index\.html$/,'')+'?split='+code;
+    const txt=`Join “${nm}” on Bucks Split (Track your Bucks) so we can split bills: ${url}\nInvite code: ${code}`;
+    if(navigator.share)navigator.share({title:'Bucks Split',text:txt}).catch(()=>{});else{try{navigator.clipboard.writeText(txt).then(()=>toast('Link copied'),()=>prompt('Copy this link:',txt))}catch(e){prompt('Copy this link:',txt)}}},
+  sgAdd(code,id){const L=SG.live[code],me=sgMe(),it=id&&L.items.find(x=>x.id===id);const who={},ex={};Object.keys(L.g.members||{}).forEach(u=>{who[u]=it?!!(it.split||{})[u]:true;ex[u]=it&&(it.split||{})[u]?String(it.split[u]):''});
+    ui.sgf=it?{id,desc:it.desc,amount:String(it.amount),paidBy:it.paidBy,payAcc:it.payAcc||'',catId:it.catId||sgCat().id,date:it.date,mode:it.mode||'eq',who,ex}:{desc:'',amount:'',paidBy:me,payAcc:(S.accounts.find(a=>a.id===S.lastAccId&&!a.split)||S.accounts.find(a=>['bank','cash'].includes(a.type)&&!a.split)||{}).id,catId:sgCat().id,date:today(),mode:'eq',who,ex};
+    A.sgForm(code)},
+  sgForm(code){ui.sgForm=true;const h=sgAddHTML(code);const sh=$('#sheet');if(sh&&document.body.classList.contains('sheet-open'))sh.innerHTML=h;else openSheet(h);A.sgCalc()},
+  sgCalc(){const code=ui.sgOpen;if(!code||!ui.sgf)return;const r=sgShares(code);document.querySelectorAll('.sgeq').forEach(e=>{const u=e.dataset.u;e.textContent=r.out[u]?inr(r.out[u]):''});const n=$('#sgCalcNote');if(n)n.textContent=ui.sgf.mode==='ex'?`${inr(r.sum)} of ${inr(r.amt)} assigned`:''},
+  async sgSaveExp(code){const f=ui.sgf,r=sgShares(code);const desc=(f.desc||'').trim();if(!desc)return toast('Add a name','warn');if(!(r.amt>0))return toast('Enter an amount','warn');
+    if(!Object.keys(r.out).length)return toast('Pick who shares it','warn');if(Math.abs(r.sum-r.amt)>.011)return toast(`Split adds up to ${inr(r.sum)}, not ${inr(r.amt)}`,'warn');
+    const id=f.id||uid();const item={type:'exp',desc:desc.slice(0,60),amount:r.amt,paidBy:f.paidBy,split:r.out,date:f.date||today(),mode:f.mode};if(f.paidBy===sgMe()&&f.payAcc)item.payAcc=f.payAcc;if(f.catId)item.catId=f.catId;
+    try{await Cloud.sgPut(code,id,item);sfx('save');ui.sgForm=false;const t={type:'expense',amount:r.out[sgMe()]||r.amt,accId:item.payAcc||S.lastAccId,catId:f.catId};A.sgGroup(code);try{moneyFX(f.paidBy===sgMe()?{type:'expense',amount:r.amt,accId:t.accId,catId:f.catId}:{type:'expense',amount:t.amount,accId:sgAcc(code).id,catId:f.catId})}catch(e){}}catch(e){toast('Couldn’t save: '+(e.code||e.message),'danger')}},
+  sgSettle(code,keep){const me=sgMe();if(!keep){const L=SG.live[code],p=sgSimplify(sgBalances(L.g,L.items)).find(x=>x.from===me||x.to===me);ui.sgs=p?{dir:p.from===me?'pay':'get',who:p.from===me?p.to:p.from,amount:String(p.amt)}:{dir:'pay',who:Object.keys(L.g.members||{}).find(u=>u!==me),amount:''};
+      ui.sgs.payAcc=(S.accounts.find(a=>a.id===S.lastAccId&&!a.split)||S.accounts.find(a=>['bank','cash'].includes(a.type)&&!a.split)||{}).id}
+    ui.sgForm=true;const h=sgSettleHTML(code);const sh=$('#sheet');if(sh&&document.body.classList.contains('sheet-open'))sh.innerHTML=h;else openSheet(h)},
+  async sgSaveSettle(code){const f=ui.sgs,me=sgMe(),amt=Math.round((parseFloat(String(f.amount||'').replace(/[^0-9.]/g,''))||0)*100)/100;if(!(amt>0))return toast('Enter an amount','warn');if(!f.who)return toast('Pick who shares it','warn');
+    const item={type:'settle',from:f.dir==='pay'?me:f.who,to:f.dir==='pay'?f.who:me,amount:amt,date:today(),payAcc:f.payAcc};
+    try{await Cloud.sgPut(code,uid(),item);sfx('income');ui.sgForm=false;A.sgGroup(code);try{moneyFX({type:'transfer',amount:amt,accId:f.dir==='pay'?f.payAcc:sgAcc(code).id,toAccId:f.dir==='pay'?sgAcc(code).id:f.payAcc})}catch(e){}}catch(e){toast('Couldn’t save: '+(e.code||e.message),'danger')}},
+  sgItem(code,id){const L=SG.live[code],it=L.items.find(x=>x.id===id);if(!it)return;if(it.type==='exp'){A.sgAdd(code,id);const sh=$('#sheet');if(sh)sh.insertAdjacentHTML('beforeend',`<button class="btn ghost danger" style="margin-top:14px" onclick="A.sgDelItem('${code}','${id}')">Delete expense</button>`)}
+    else if(confirm('Remove this settlement?'))A.sgDelItem(code,id,1)},
+  async sgDelItem(code,id,ok){if(!ok&&!confirm('Delete this expense?'))return;const it=SG.live[code].items.find(x=>x.id===id);try{await Cloud.sgDel(code,id);sfx('delete');ui.sgForm=false;A.sgGroup(code);if(it)try{moneyFX({type:'expense',amount:it.amount,accId:sgAcc(code).id},{reverse:true})}catch(e){}}catch(e){toast('Couldn’t save: '+(e.code||e.message),'danger')}},
+  async sgLeave(code){const L=SG.live[code],b=L&&L.g?sgBalances(L.g,L.items)[sgMe()]||0:0;if(Math.abs(b)>.009&&!confirm(`You still have a balance of ${inr(b)} here. Leave anyway?`))return;if(!confirm('Leave this group? Your entries from it stay in your history.'))return;
+    try{await Cloud.sgLeave(code)}catch(e){}if(SG.unsub[code]){SG.unsub[code]();delete SG.unsub[code]}S.bsplit=sgList().filter(x=>x.code!==code);S.txns.forEach(t=>{if(t.sg&&t.sg.startsWith(code+':'))delete t.sg});save();A.bsplit()},
+  apHub(){openSheet(autopayHubHTML())},
+  apNew(){openSheet(apFormHTML({}))},
+  apEdit(id){const r=(S.recurring||[]).find(x=>x.id===id);if(r)openSheet(apFormHTML(r))},
+  apOpen(k,id){openSheet(apDetailHTML(k,id))},
+  apSave(id){const v=q=>($(q)||{}).value||'';const name=v('#ap-n').trim(),amt=Math.round((parseFloat(v('#ap-a').replace(/[^0-9.]/g,''))||0)*100)/100;
+    if(!name)return toast('Add a name','warn');if(!(amt>0))return toast('Enter an amount','warn');const d=v('#ap-d')||today();
+    S.recurring=S.recurring||[];let r=id&&S.recurring.find(x=>x.id===id);
+    if(!r){r={id:uid(),type:'expense',active:true};S.recurring.push(r)}else if(r.amount!==amt)r.prevAmount=r.amount;
+    Object.assign(r,{note:name,amount:amt,freq:v('#ap-f'),next:d,catId:v('#ap-c'),accId:v('#ap-acc'),mandate:{method:v('#ap-m'),app:v('#ap-app'),alert:+v('#ap-al')}});
+    save();try{cloudSync()}catch(e){}sfx('save');toast('Saved');autopayAlerts();A.apHub()},
+  apToggle(id){A.recurToggle&&A.recurToggle(id);setTimeout(()=>A.apOpen('recur',id),50)},
+  apDel(id){if(!confirm('Remove this autopay? Past entries stay.'))return;S.recurring=(S.recurring||[]).filter(x=>x.id!==id);save();A.apHub()},
   recurSheet(){const L=S.recurring||[];openSheet(`<div class="grab"></div><div class="shead"><button></button><b>Recurring entries</b><button onclick="A.close()">Done</button></div>
     <div class="list">${L.length?L.map(r=>`<div class="row">${r.type==='expense'?catIco(cat(r.catId),38):kIcon(r.type==='income'?'wallet':'swap',38)}<span class="rt"><b>${esc(r.note||(r.type==='expense'?cat(r.catId).name:r.type))} · ${inr(r.amount)}</b><small>${FREQS.find(x=>x[0]===r.freq)[1]} · ${r.active===false?'paused':'next '+fmtD(r.next)}${r.end?' · ends '+fmtD(r.end):''}</small></span><button class="addtag" onclick="A.recurToggle('${r.id}')">${r.active===false?'Resume':'Pause'}</button><button class="addtag" style="margin-left:6px" onclick="A.recurDel('${r.id}')">✕</button></div>`).join(''):'<div class="empty">No recurring entries.<br>When adding an entry, tap 🔁 Repeat.</div>'}</div>
     <p class="note">Recurring entries are added automatically on their date when you open Track your Bucks.</p>`)},
@@ -4673,6 +4871,7 @@ function handleSMS(text){
 function handleURL(){
   const p=new URLSearchParams(location.search);
   if(p.has('ref')){const c=String(p.get('ref')).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);if(c&&!prefs.refUsed){prefs.refPending=c;savePrefs();setTimeout(()=>toast('🎁 Invite saved — sign in with Google to get 7 days of Pro'),1800)}}
+  if(p.has('split')){const c=String(p.get('split')).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);history.replaceState(null,'',location.pathname);if(c.length===10)setTimeout(()=>{if(sgMe())A.sgJoin(c);else{prefs.sgPending=c;savePrefs();toast('Sign in with Google to use the invite');A.bsplit()}},1200)}
   if(p.has('pay')&&S.setup){A.paySheet()}
   else if(p.has('sms')&&S.setup)handleSMS(p.get('sms'));
   else if(p.has('inbox')&&S.setup){const a=p.get('act');setTimeout(()=>{if(a&&NACT[a])NACT[a]();else A.inbox()},500)}
@@ -4683,7 +4882,7 @@ function handleURL(){
   if(p.has('add')||p.has('sms')||p.has('pay')||p.has('source')||p.has('family')||p.has('an')||p.has('inbox')||p.has('ref'))history.replaceState(null,'',location.pathname);
 }
 refreshPro();
-{const n=runRecurring();if(n){setTimeout(()=>toast(`🔁 Added ${n} recurring entr${n>1?'ies':'y'}`),900);setTimeout(()=>notify('auto',`${n} recurring entr${n>1?'ies':'y'} added`,'Added automatically on their dates',{act:'txns'}),50)}}
+{const n=runRecurring();setTimeout(autopayAlerts,1500);if(n){setTimeout(()=>toast(`🔁 Added ${n} recurring entr${n>1?'ies':'y'}`),900);setTimeout(()=>notify('auto',`${n} recurring entr${n>1?'ies':'y'} added`,'Added automatically on their dates',{act:'txns'}),50)}}
 {const n=runAutopay();if(n){setTimeout(()=>toast(`⚡ Autopay logged ${n} bill${n>1?'s':''}`),2400);setTimeout(()=>notify('auto',`Autopay logged ${n} bill${n>1?'s':''}`,'Check Activity if any amount changed',{act:'txns'}),60)}}setTimeout(()=>{try{dueNotify();lifecycleNotifs();updateBell()}catch(e){console.warn(e)}},2500);
 applyPrefsUI();applyLang();applyTheme();if(prefs.quickNote)setTimeout(()=>quickNote(true),1500);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{applyTheme();render()});
 if(lockOn())showLock();
@@ -4735,7 +4934,7 @@ if (window.FIREBASE_CONFIG) try {
   const V = '10.12.2', base = `https://www.gstatic.com/firebasejs/${V}/`;
   const { initializeApp } = await import(base + 'firebase-app.js');
   const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import(base + 'firebase-auth.js');
-  const { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, orderBy, limit, where } = await import(base + 'firebase-firestore.js');
+  const { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, orderBy, limit, where, updateDoc, arrayUnion, arrayRemove, deleteField } = await import(base + 'firebase-firestore.js');
   const app = initializeApp(window.FIREBASE_CONFIG);
   const auth = getAuth(app), db = getFirestore(app);
   const ref = () => doc(db, 'users', auth.currentUser.uid);
@@ -4757,6 +4956,15 @@ if (window.FIREBASE_CONFIG) try {
     famUpdate: (code, data) => setDoc(doc(db, 'families', code), data, { merge: true }),
     async famGet(code) { const d = await getDoc(doc(db, 'families', code)); if (!d.exists()) return { doc: null, members: [] };
       const ms = await getDocs(collection(db, 'families', code, 'members')); return { doc: d.data(), members: ms.docs.map(x => ({ uid: x.id, ...x.data() })) }; },
+    sgCreate: (code, data) => setDoc(doc(db, 'splitGroups', code), { ...data, owner: auth.currentUser.uid, created: Date.now(), memberIds: [auth.currentUser.uid] }),
+    async sgGet(code) { const d = await getDoc(doc(db, 'splitGroups', code)); return d.exists() ? d.data() : null },
+    sgJoin: (code, name) => updateDoc(doc(db, 'splitGroups', code), { memberIds: arrayUnion(auth.currentUser.uid), ['members.' + auth.currentUser.uid]: { name, at: Date.now() } }),
+    sgLeave: code => updateDoc(doc(db, 'splitGroups', code), { memberIds: arrayRemove(auth.currentUser.uid), ['members.' + auth.currentUser.uid]: deleteField() }),
+    sgPut: (code, id, item) => setDoc(doc(db, 'splitGroups', code, 'items', id), { ...item, by: auth.currentUser.uid, at: Date.now() }),
+    sgDel: (code, id) => deleteDoc(doc(db, 'splitGroups', code, 'items', id)),
+    sgWatch(code, cb) { const a = onSnapshot(doc(db, 'splitGroups', code), d => cb('g', d.exists() ? d.data() : null), () => cb('err')); const b = onSnapshot(collection(db, 'splitGroups', code, 'items'), qs => cb('i', qs.docs.map(x => ({ id: x.id, ...x.data() }))), () => cb('err')); return () => { a(); b() } },
+    async sgItems(code) { const qs = await getDocs(collection(db, 'splitGroups', code, 'items')); return qs.docs.map(x => ({ id: x.id, ...x.data() })) },
+    uid: () => auth.currentUser && auth.currentUser.uid,
     famPublish: (code, snap) => setDoc(doc(db, 'families', code, 'members', auth.currentUser.uid), snap),
     famLeave: code => deleteDoc(doc(db, 'families', code, 'members', auth.currentUser.uid)),
     proRequest: data => setDoc(doc(db, 'proRequests', auth.currentUser.uid), { ...data, uid: auth.currentUser.uid }),
