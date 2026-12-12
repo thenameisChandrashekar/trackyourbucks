@@ -108,6 +108,24 @@ body.no-tabs #tabbar{display:none}
 .chips::-webkit-scrollbar{display:none}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .chip{flex:none;padding:8px 12px;border-radius:99px;background:var(--card);font-size:15px;white-space:nowrap;box-shadow:var(--shadow);border:1.5px solid transparent}
+.today{padding:16px}.td-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.td-h>b{font-size:17px}.td-h small{color:var(--sub);font-weight:500;margin-left:6px;font-size:13px}
+.ztag.ok{color:var(--z-safe);background:color-mix(in srgb,var(--z-safe) 14%,transparent)}.ztag.bad{color:var(--z-danger);background:color-mix(in srgb,var(--z-danger) 14%,transparent)}.ztag.none{color:var(--sub);background:var(--chip)}
+.td-tiles{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+.td-t{background:var(--chip);border-radius:14px;padding:10px 10px 9px;min-width:0}.td-t small{display:block;font-size:11.5px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-t b{display:block;font-size:18px;margin:3px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.td-t span{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-t.main{background:linear-gradient(135deg,color-mix(in srgb,var(--z-safe) 22%,var(--card)),color-mix(in srgb,var(--z-safe) 8%,var(--card)))}.td-t.main b{font-size:22px;color:var(--z-safe)}.td-t.main.neg{background:linear-gradient(135deg,color-mix(in srgb,var(--z-danger) 22%,var(--card)),color-mix(in srgb,var(--z-danger) 8%,var(--card)))}.td-t.main.neg b{color:var(--z-danger)}
+.td-t a{color:var(--brand-ink);font-weight:600;font-size:12px}
+.td-health{display:flex;gap:14px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line,rgba(127,127,127,.15))}
+.td-ring{--p:0deg;--c:var(--z-safe);flex:none;width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--c) var(--p),var(--track) 0);display:grid;place-items:center}
+.td-ring b{width:50px;height:50px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:14px;line-height:1.05;text-align:center}.td-ring b small{display:block;font-size:9.5px;color:var(--sub);font-weight:600}
+.td-hx{flex:1;min-width:0}.td-hx>b{display:block;font-size:14.5px}.td-hx>span{display:block;font-size:12.5px;color:var(--sub);margin-top:1px}
+.td-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.td-stats div{font-size:11px;color:var(--sub);line-height:1.25}.td-stats b{display:block;font-size:13.5px;color:var(--text)}
+.needs{padding:14px 14px 10px}.needs .row{padding:9px 2px;background:none;box-shadow:none}.nd-btn{flex:none;padding:7px 13px;border-radius:99px;background:var(--accent);color:#fff;font-weight:700;font-size:13px}.nd-btn.soft{background:var(--chip);color:var(--text)}
+.nd-when{font-weight:700}.nd-when.bad{color:var(--z-danger)}.nd-when.now{color:color-mix(in srgb,var(--z-warn) 70%,var(--text))}
+.allclear{display:flex;align-items:center;gap:10px;padding:10px 4px 8px;color:var(--sub);font-size:14px}.allclear i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--z-safe) 18%,transparent);color:var(--z-safe);font-style:normal;font-weight:800}
+.needs .lab{margin:10px 2px 2px}.needs .chips{flex-wrap:wrap;gap:6px;margin-top:6px}
+.apmini{padding:12px 14px}.apm-top{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.apm-top small{color:var(--sub);font-size:12.5px}.apm-top b{font-size:18px}.apm-top span{margin-left:auto;font-size:12.5px;color:var(--sub)}
+.apmini .row{padding:8px 2px;background:none;box-shadow:none}
 .whochips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}.whochips::-webkit-scrollbar{display:none}
 .wchip{flex:none;padding:6px 12px;border-radius:99px;font-size:13px;background:var(--chip);border:1.5px solid transparent;color:inherit;display:flex;align-items:center;gap:5px}
 .wchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));font-weight:600}
@@ -3414,6 +3432,45 @@ function moveSite(signin){try{const d={};['kharcha.v1','kharcha.prefs','kharcha.
   const b=btoa(Array.from(new TextEncoder().encode(JSON.stringify({v:1,data:d})),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   if(b.length>1800000){alert('Your data is too large to move in one tap. Use Profile → Backup here, then Restore on trackyourbucks.com.');return}
   location.href='https://trackyourbucks.com/'+(signin?'?signin=1':'')+'#move='+b}catch(e){alert('Could not move automatically. Use Profile → Backup, then Restore on trackyourbucks.com.')}}
+/* ---------- home: today at a glance ---------- */
+function todayBoardHTML(st,ym){const dim=pDays(ym),dayNum=pIdx(today(),ym)+1,daysLeft=dim-dayNum+1,td=today();
+  const varToday=st.varEx.filter(t=>t.date===td).reduce((a,t)=>a+t.amount,0),billToday=st.ex.filter(t=>t.date===td).reduce((a,t)=>a+t.amount,0)-varToday;
+  const has=st.varBudget>0,left=st.varBudget-st.varSpent,limit=has?Math.max(0,(left+varToday)/daysLeft):0,safe=limit-varToday;
+  const tp=st.budget?st.spent/st.budget:0,pace=dayNum/dim,vp=has?st.varSpent/st.varBudget:0;
+  const zone=!st.budget?'none':tp>1||vp>1?'bad':tp>pace+.1||vp>pace+.15?'warn':'ok';
+  const lbl={none:'No budget yet',ok:'On track',warn:'Spending fast',bad:'Over budget'}[zone];
+  const bills=S.categories.filter(c=>c.fixed&&!c.parent&&billDue(c,ym)),paid=bills.filter(c=>{const b=budgetFor(c,ym),s=st.byCat[c.id]||0;return b?s>=b*.98:s>0}).length;
+  const ringC='var(--z-'+(tp>1?'danger':tp>pace+.1?'warn':'safe')+')',setB=`<a href="#" onclick="A.tab('budget');return false">Set a budget</a>`;
+  const dayPct=limit?varToday/limit:varToday?1:0;
+  return`<div class="card today">
+  <div class="td-h"><b>Today<small>${fmtD(td)}</small></b><span class="ztag ${zone}"><i></i>${lbl}</span></div>
+  <div class="td-tiles">
+   <div class="td-t main ${has&&safe<0?'neg':''}"><small>${has&&safe<0?'Over today’s limit':'Safe to spend'}</small><b>${has?inr(Math.abs(safe)):'—'}</b><span>${has?(safe<0?'slow down today':'left for today'):setB}</span></div>
+   <div class="td-t"><small>Today’s limit</small><b>${has?inr(limit):'—'}</b><span>${daysLeft} ${daysLeft===1?'day':'days'} to go</span></div>
+   <div class="td-t"><small>Spent today</small><b>${inr(varToday)}</b><span>${billToday>0?'+ '+inr(billToday)+' bills':limit?Math.round(dayPct*100)+'% of limit':'daily spends'}</span></div>
+  </div>
+  ${has?`<div class="bar"><i class="${tone(dayPct)}" style="width:${Math.min(dayPct,1)*100}%"></i></div>`:''}
+  <div class="td-health" onclick="A.tab('budget')" style="cursor:pointer">
+   <div class="td-ring" style="--p:${Math.min(tp,1)*360}deg;--c:${ringC}"><b><span>${Math.round(tp*100)}%<small>used</small></span></b></div>
+   <div class="td-hx"><b>${!st.budget?'No monthly budget set':tp>1?'Over budget by '+inr(st.spent-st.budget):'Within budget · '+inr(st.budget-st.spent)+' left'}</b>
+    <span>${st.budget?inr(st.spent)+' of '+inr(st.budget)+' this month':'Set budgets to see your health'}</span>
+    <div class="td-stats"><div><b>${bills.length?paid+'/'+bills.length:'—'}</b>Bills paid</div><div><b>${has?Math.round(vp*100)+'%':'—'}</b>Daily used</div><div><b>${Math.round(pace*100)}%</b>Month gone</div></div></div>
+  </div></div>`}
+function needsHTML(){const t0=today(),U=upcoming(3),now=U.filter(i=>i.date<=t0),soon=U.filter(i=>i.date>t0),at=(prefs.alertAt??80)/100,ym=curYM(),st=stats(ym);
+  const over=at?rootCats().filter(c=>!c.fixed).map(c=>{const b=effBudget(c,ym),s=st.byCat[c.id]||0;return{c,b,s,p:b?s/b:0}}).filter(x=>x.b&&x.p>=at).sort((a,b)=>b.p-a.p):[];
+  const btn=i=>i.kind==='recur'?'<span class="sub" style="font-size:12px">Auto</span>':`<span class="nd-btn ${i.kind==='lent'?'soft':''}">${i.kind==='lent'?'Collect':i.kind==='borrowed'?'Repay':'Pay'}</span>`;
+  const row=i=>{const dd=_dd(t0,i.date);return`<button class="row" onclick="${i.act}">${i.ico}<span class="rt"><b>${esc(i.name)}</b><small><span class="nd-when ${dd<0?'bad':dd===0?'now':''}">${dd<0?'Overdue since '+fmtD(i.date):dd===0?'Due today':dd===1?'Due tomorrow':'Due in '+dd+' days'}</span> · ${inr(i.amt)}</small></span>${btn(i)}</button>`};
+  const tot=now.filter(i=>i.kind!=='lent').reduce((a,i)=>a+(+i.amt||0),0);
+  return`<div class="card needs"><div class="td-h" style="margin-bottom:4px"><b>Needs attention</b>${now.length?`<span class="sub" style="font-size:13px">${inr(tot)} due now</span>`:''}</div>
+  ${now.length?`<div class="list" style="box-shadow:none;background:none">${now.map(row).join('')}</div>`:'<div class="allclear"><i>✓</i><span>Nothing to pay today — you’re all clear</span></div>'}
+  ${soon.length?`<div class="lab">Next 3 days</div><div class="list" style="box-shadow:none;background:none">${soon.map(row).join('')}</div>`:''}
+  ${over.length?`<div class="lab">Budgets to watch</div><div class="chips">${over.map(x=>`<button class="chip ${x.p>1?'bad':'warnc'}" onclick="A.editCat('${x.c.id}')">${esc(x.c.name)} · ${x.p>1?inr(x.s-x.b)+' over':Math.round(x.p*100)+'%'}</button>`).join('')}</div>`:''}
+  </div>`}
+function apHomeHTML(){const L=autopayItems().filter(x=>x.on),td=today();
+  if(!L.length)return`<button class="anlink" onclick="A.apHub()">${kIcon('bolt',34)}<div class="rt"><b>Autopay hub</b><small>Add UPI AutoPay, subscriptions, SIPs & EMIs — never miss a debit</small></div><span class="sub">›</span></button>`;
+  const mo=L.reduce((a,x)=>a+apPerMonth(x.amt,x.freq),0),nx=L.filter(x=>x.next>=td).slice(0,3);
+  return`<h2>Autopays <button onclick="A.apHub()">See all</button></h2><div class="card apmini" onclick="if(event.target===this)A.apHub()"><div class="apm-top"><small>Committed every month</small><b>${inr(mo)}</b><span>${L.length} active</span></div>
+  <div class="list" style="box-shadow:none;background:none">${nx.map(x=>{const dd=_dd(td,x.next);return`<button class="row" onclick="A.apOpen('${x.k}','${x.id}')">${x.icon}<span class="rt"><b>${esc(x.name)}</b><small><span class="nd-when ${dd===0?'now':''}">${dd===0?'Due today':dd===1?'Due tomorrow':'Due in '+dd+' days'}</span> · ${fmtD(x.next)}</small></span><span class="amt">${inr(x.amt)}</span></button>`}).join('')}</div></div>`}
 function vHome(){
   const ym=ui.ym,st=stats(ym),isCur=ym===curYM();
   const dim=pDays(ym),dayNum=pIdx(today(),ym)+1;
@@ -3446,8 +3503,8 @@ function vHome(){
     <div class="bn-text"><small>${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small><h1 class="bn-wm">${brandWord()}</h1><div class="bn-right">${monthSwitch()}</div>${planRowHTML()}</div>
     <div class="bn-actions"><button class="thbtn bellbtn" onclick="A.inbox()" aria-label="Notifications">${kIcon('bell',30)}<i class="bellbadge" style="${unread()?'':'display:none'}">${unread()>9?'9+':unread()}</i></button><button class="thbtn" onclick="A.toggleTheme()" aria-label="Switch light or dark mode">${isDark()?THEME_ICON.light:THEME_ICON.dark}</button><button class="avbtn" onclick="A.settings()" aria-label="Profile and settings">${avatarHTML(40)}</button></div>
   </div>
-  ${moveCardHTML()}${isCur?dueAlerts()+attentionHTML():''}
-  <div class="card herocard"><svg class="hero-deco" viewBox="0 0 200 140" aria-hidden="true"><circle cx="170" cy="20" r="60" fill="currentColor" opacity=".07"/><circle cx="200" cy="120" r="50" fill="currentColor" opacity=".06"/><g opacity=".18"><ellipse cx="160" cy="112" rx="22" ry="7" fill="#f5c84c"/><ellipse cx="160" cy="104" rx="22" ry="7" fill="#ffd43b"/><ellipse cx="160" cy="96" rx="22" ry="7" fill="#ffe066"/></g></svg>
+  ${moveCardHTML()}${isCur?todayBoardHTML(st,ym)+needsHTML():''}
+  ${isCur?'':`<div class="card herocard"><svg class="hero-deco" viewBox="0 0 200 140" aria-hidden="true"><circle cx="170" cy="20" r="60" fill="currentColor" opacity=".07"/><circle cx="200" cy="120" r="50" fill="currentColor" opacity=".06"/><g opacity=".18"><ellipse cx="160" cy="112" rx="22" ry="7" fill="#f5c84c"/><ellipse cx="160" cy="104" rx="22" ry="7" fill="#ffd43b"/><ellipse cx="160" cy="96" rx="22" ry="7" fill="#ffe066"/></g></svg>
     <div class="hero">
       <div class="ring">${ringSVG(p,col)}<b><span>${Math.round(p*100)}%<small>used</small></span></b></div>
       <div style="min-width:0">${heroMain}${heroSub}${pill}</div>
@@ -3455,9 +3512,9 @@ function vHome(){
     ${st.budget?(()=>{const tp=st.spent/st.budget,z=zoneOf(tp);return`<div class="totbud"><div class="tb-h"><b>Total budget this month</b><span class="ztag ${z}"><i></i>${Math.round(tp*100)}%</span></div><div class="bar"><i class="${tone(tp)}" style="width:${Math.min(tp,1)*100}%"></i></div>
     <div class="tb-row"><span>Bills <b>${inr(st.fixedSpent)}</b> / ${inr(st.fixedBudget)}</span><span>Daily <b>${inr(st.varSpent)}</b> / ${inr(st.varBudget)}</span></div>
     <div class="tb-row"><span>Total <b>${inr(st.spent)}</b> of ${inr(st.budget)}</span><span class="${st.budget-st.spent<0?'over':''}">${st.budget-st.spent>=0?inr(st.budget-st.spent)+' left':inr(st.spent-st.budget)+' over'}</span></div></div>`})():''}
-  </div>
+  </div>`}
   <div class="qact">${[['Expense','bag',"A.add()"],['Income','income',"A.add({type:'income'})"],['Transfer','swap',"A.add({type:'transfer'})"],['Savings','piggy',"A.add({type:'goal'})"],['Reports','chartcol',"A.analytics()"]].map(([l,ic,a])=>`<button onclick="${a}"><span>${kIcon(ic,26)}</span><b>${l}</b></button>`).join('')}</div>
-  ${isCur?coachHomeCardHTML():''}
+  ${isCur?apHomeHTML()+coachHomeCardHTML():''}
   ${billsSection(ym,st)}
   <h2>Daily spending <button onclick="A.tab('budget')">See all</button></h2>
   <div class="list">${cats.length?cats.map(c=>catCard(c,st.byCat[c.id]||0)).join(''):`<div class="empty">Set daily-spending budgets in the Budget tab.</div>`}</div>
