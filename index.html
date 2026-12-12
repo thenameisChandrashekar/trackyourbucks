@@ -108,6 +108,10 @@ body.no-tabs #tabbar{display:none}
 .chips::-webkit-scrollbar{display:none}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .chip{flex:none;padding:8px 12px;border-radius:99px;background:var(--card);font-size:15px;white-space:nowrap;box-shadow:var(--shadow);border:1.5px solid transparent}
+.whochips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}.whochips::-webkit-scrollbar{display:none}
+.wchip{flex:none;padding:6px 12px;border-radius:99px;font-size:13px;background:var(--chip);border:1.5px solid transparent;color:inherit;display:flex;align-items:center;gap:5px}
+.wchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));font-weight:600}
+.pplamt{display:flex;align-items:center;gap:10px;padding:8px 12px}.pplamt b{flex:1;font-weight:500}.pplamt input{width:110px;text-align:right;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(127,127,127,.25));background:var(--bg);color:inherit;font-size:15px}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card));font-weight:600}
 .chip small{color:var(--sub);font-size:12px;margin-left:4px}
 .fields{display:flex;gap:8px;margin-top:12px}
@@ -1833,6 +1837,83 @@ function favsView(d){
   <button class="btn ghost" style="margin:0" onclick="A.favSave()">⭐ Save current as quick entry</button></div>`;
 }
 
+/* ---------- who is it for: split / lent / borrowed straight from the entry screen ---------- */
+const WHO={expense:[['me','Just me'],['split','Split with friends'],['lent','Lent to someone'],['repay','Paying back a loan']],
+  income:[['me','My income'],['borrowed','Borrowed money'],['back','Got my money back']]};
+const curWho=d=>d&&!d.id&&WHO[d.type]&&WHO[d.type].some(x=>x[0]===d.who)?d.who:'me';
+const CT_OK=()=>'contacts' in navigator&&'ContactsManager' in window;
+const waNum=p=>{p=String(p||'');let n=p.replace(/\D/g,'');if(!n)return'';if(p.startsWith('+'))return n;if(n.startsWith('00'))return n.slice(2);if(n.length===11&&n[0]==='0')n=n.slice(1);if(n.length===10&&(prefs.cur||'INR')==='INR')return'91'+n;return n.length>10?n:''};
+const normTel=v=>String(v||'').replace(/[^\d+]/g,'').slice(0,16);
+async function pickContacts(multi){if(!CT_OK()){toast('This phone’s browser doesn’t share contacts — type the name instead','warn');return[]}
+  try{const r=await navigator.contacts.select(['name','tel'],{multiple:!!multi});return(r||[]).map(c=>({name:String((c.name&&c.name[0])||(c.tel&&c.tel[0])||'').trim().slice(0,40),phone:normTel(c.tel&&c.tel[0])})).filter(c=>c.name)}catch(e){return[]}}
+function knownPeople(){const m=new Map(),add=(n,p)=>{n=String(n||'').trim();if(!n||n==='You')return;const k=n.toLowerCase();if(!m.has(k)||(!m.get(k).phone&&p))m.set(k,{name:n,phone:p||''})};
+  (S.debts||[]).slice().reverse().forEach(d=>add(d.person,d.phone));(S.groups||[]).forEach(g=>g.members.forEach(x=>add(x.name,x.phone)));return[...m.values()].slice(0,24)}
+function pplList(key){if(key==='ng')return ui.ng.mem;if(key==='ppl')return draft.ppl||(draft.ppl=[]);return ui.dp||(ui.dp=[])}
+const pplFree=key=>{const L=pplList(key);return knownPeople().filter(p=>!L.some(x=>x.name.toLowerCase()===p.name.toLowerCase()))};
+function pplPickerHTML(key,opt){opt=opt||{};const L=pplList(key),K=pplFree(key),G=opt.groups?grpAll().filter(g=>g.members.length>1):[];
+  return`<div class="chips wrap">${L.map((p,i)=>`<button class="chip on" onclick="A.pplDel('${key}',${i})">${esc(p.name)}${p.phone?' 📱':''} ✕</button>`).join('')||'<span class="sub" style="padding:6px">Nobody added yet</span>'}</div>
+  <button class="btn ghost" style="margin:10px 0 0" onclick="A.pplC('${key}')">📇 Pick from phone contacts</button>
+  <div class="catsearch" style="margin-top:8px"><span>✎</span><input id="pin_${key}" placeholder="Or type a name" autocomplete="off" enterkeyhint="done" maxlength="40" onkeydown="if(event.key==='Enter'){event.preventDefault();A.pplM('${key}')}"><button onclick="A.pplM('${key}')">Add</button></div>
+  ${K.length?`<div class="lab">Recent people</div><div class="chips wrap">${K.map((p,i)=>`<button class="chip" onclick="A.pplK('${key}',${i})">＋ ${esc(p.name)}</button>`).join('')}</div>`:''}
+  ${G.length?`<div class="lab">Add a whole group</div><div class="chips wrap">${G.map(g=>`<button class="chip" onclick="A.pplG('${key}','${g.key}')">${esc(g.name)} <small>${g.members.length-1}</small></button>`).join('')}</div>`:''}`}
+function pplRefresh(key){if(key==='ng'&&ui.ng){if(ui.ng.ctx==='add')return renderAdd();const sh=$('#sheet');if(sh)sh.innerHTML=newGrpSheetHTML();return}
+  if(key==='ppl'){if(draft){draft.pplEx=null;renderAdd()}return}const el=$('#pk_'+key);if(el)el.innerHTML=pplPickerHTML(key)}
+/* groups: private (S.groups) and live Bucks Split, one list */
+function grpAll(){const me=sgMe();
+  const B=me?sgList().map(x=>{const lv=SG.live[x.code],g=lv&&lv.g;return{key:'B:'+x.code,name:(g&&g.name)||x.name||'Bucks Split',live:true,members:g?Object.keys(g.members||{}).map(u=>({id:u===me?ME:u,name:u===me?'You':sgName(g,u)})):[]}}):[];
+  return B.concat((S.groups||[]).map(g=>({key:'L:'+g.id,name:g.name,live:false,members:[{id:ME,name:'You'},...g.members]})))}
+const grpOf=k=>k?grpAll().find(g=>g.key===k):null;
+function grpShare(d){const G=grpOf(d.grp),amt=Math.round((parseFloat(d.amt)||0)*100)/100,out={};if(!G)return{mine:0,out,who:[]};
+  const who=(Array.isArray(d.gWho)?d.gWho:G.members.map(m=>m.id)).filter(id=>G.members.some(m=>m.id===id));if(!who.length)return{mine:0,out,who};
+  const each=Math.floor(amt/who.length*100)/100;who.forEach((m,i)=>out[m]=i===0?Math.round((amt-each*(who.length-1))*100)/100:each);return{mine:out[ME]||0,out,who}}
+function pplShares(d){const P=d.ppl||[],amt=Math.round((parseFloat(d.amt)||0)*100)/100;if(!P.length)return[];
+  if(d.pplEx&&d.pplEx.length===P.length)return d.pplEx.map(v=>Math.round((+v||0)*100)/100);const each=Math.floor(amt/P.length*100)/100;return P.map((p,i)=>i===0?Math.round((amt-each*(P.length-1))*100)/100:each)}
+function whoHTML(d){if(d.id||!WHO[d.type])return'';const w=curWho(d);
+  return`<div class="whochips">${WHO[d.type].map(([k,l])=>`<button class="wchip ${w===k?'on':''}" onclick="A.who('${k}')">${w===k?'✓ ':''}${l}</button>`).join('')}</div>`}
+function whoBtn(d){return{lent:'Save lent money',borrowed:'Save borrowed money',split:'Save & split',repay:'Save repayment',back:'Save money received'}[curWho(d)]||''}
+function whoRows(d,accRow){const w=curWho(d);if(w==='me')return null;const amt=parseFloat(d.amt)||0;
+  if(w==='lent'||w==='borrowed'){const P=d.ppl||[],sh=pplShares(d);
+    return selRow('',`${kIcon(w==='lent'?'handheart':'coins',38)}<span class="rt"><small>${w==='lent'?'Lent to':'Borrowed from'}</small><b>${P.length?esc(P.map(p=>p.name).join(', ')):'Choose people'}</b></span>`,`A.view('ppl')`,'',P.length>1&&amt&&!d.pplEx?`${inr(sh[sh.length-1])} each`:d.due?(w==='lent'?'back by ':'repay by ')+fmtD(d.due):'')
+      +accRow('accId',w==='lent'?'Paid from':'Received in')}
+  if(w==='repay'||w==='back'){const x=(S.debts||[]).find(q=>q.id===d.debtId);
+    return selRow('',`${kIcon(w==='repay'?'coins':'handheart',38)}<span class="rt"><small>${w==='repay'?'Paying back':'Paid back by'}</small><b>${x?esc(x.person):'Choose who'}</b></span>`,`A.view('debts')`,'',x?inr(debtLeft(x))+' left':'')
+      +accRow('accId',w==='repay'?'Paid from':'Received in')}
+  const G=grpOf(d.grp),sel=d.catId&&S.categories.find(c=>c.id===d.catId),sh=grpShare(d),pb=d.paidBy||ME;
+  return selRow('',`${kIcon(G&&G.live?'userg':'family',38)}<span class="rt"><small>Split with${G&&G.live?' · live':''}${G&&pb!==ME?' · paid by '+esc((G.members.find(m=>m.id===pb)||{}).name||''):''}</small><b>${G?esc(G.name):'Choose a group'}</b></span>`,`A.view('grp')`,'',G&&amt?`your share ${inr(sh.mine)}`:'')
+    +selRow('',`${sel?catIco(sel,38):'<span class="selph">?</span>'}<span class="rt"><small>Your share is</small><b>${sel?esc(catLabel(sel.id)):'Choose category'}</b></span>`,`A.view('cat')`,'','')
+    +(pb===ME?accRow('accId','Paid from'):'')}
+function grpView(d){const G=grpAll(),cur=grpOf(d.grp),sh=grpShare(d),pb=d.paidBy||ME;
+  return`<div class="addwrap">${pickHead('Split with')}
+  <div class="pklist">${G.map(g=>`<button class="pkrow ${d.grp===g.key?'on':''}" onclick="A.grpPick('${g.key}')">${kIcon(g.live?'userg':'family',40)}<span class="rt"><b>${esc(g.name)}</b><small>${g.live?'Bucks Split · shared live':'Private group'} · ${g.members.length||'…'} people</small></span>${d.grp===g.key?'<span class="tick">✓</span>':''}</button>`).join('')||'<div class="empty">No groups yet — make one for a trip, flatmates or a dinner.</div>'}</div>
+  <button class="btn ghost" style="margin:0" onclick="ui.ng=null;A.view('newgrp')">＋ New group</button>
+  ${cur&&cur.members.length?`<div class="lab">Paid by</div><div class="chips wrap">${cur.members.map(m=>`<button class="chip ${pb===m.id?'on':''}" onclick="A.grpPaid('${m.id}')">${esc(m.name)}</button>`).join('')}</div>
+  <div class="lab">Split equally between</div><div class="chips wrap">${cur.members.map(m=>`<button class="chip ${sh.who.includes(m.id)?'on':''}" onclick="A.grpWho('${m.id}')">${esc(m.name)}${sh.out[m.id]?' <small>'+inr(sh.out[m.id])+'</small>':''}</button>`).join('')}</div>
+  <p class="note">Only your share (${inr(sh.mine)}) counts as your spending. ${pb===ME?'The rest is money your friends owe you.':'You owe your share to whoever paid.'}</p>`:cur?'<p class="note">Loading the group…</p>':''}
+  <button class="btn" style="margin-top:auto" onclick="A.view('main')">Done</button></div>`}
+function newGrpBody(ctx){const n=ui.ng;
+  return`<div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><button class="${n.live?'':'on'}" onclick="A.ngSet('live',false)">Private</button><button class="${n.live?'on':''}" onclick="A.ngSet('live',true)">Live · Bucks Split</button></div>
+  <div class="form"><label><span>Group name</span><input id="ngName" value="${esc(n.name)}" placeholder="e.g. Goa trip, Flatmates" oninput="ui.ng.name=this.value" maxlength="40"></label>
+  ${n.live?`<label><span>Your name</span><input value="${esc(n.me)}" placeholder="Me" oninput="ui.ng.me=this.value" maxlength="24"></label>`:''}</div>
+  ${n.live?`<p class="note">Everyone sees and adds bills live on their own phone, and every penny stays in sync. After creating it, share the invite link — friends join after signing in.${sgMe()?'':' <b>Sign in with Google first (Profile → Backup).</b>'}</p>`
+   :`<div class="lab">Friends in this group</div><div id="pk_ng">${pplPickerHTML('ng')}</div><p class="note">Friends don’t need the app — you keep track of everyone’s share and can send them the summary.</p>`}
+  <button class="btn" style="margin-top:16px" onclick="A.ngCreate()">${n.live?'Create & invite':'Create group'}</button>`}
+function newGrpView(){if(!ui.ng||ui.ng.ctx!=='add')ui.ng={name:'',live:false,mem:[],me:((cloudUser&&cloudUser.displayName)||'').split(' ')[0],ctx:'add'};
+  return`<div class="addwrap"><div class="shead compact"><button onclick="A.view('grp')">‹ Back</button><b>New group</b><button></button></div>${newGrpBody('add')}</div>`}
+function newGrpSheetHTML(){return`<div class="grab"></div><div class="shead"><button onclick="A.close()">Cancel</button><b>New group</b><button></button></div>${newGrpBody('acc')}`}
+function pplAmtsHTML(d){const P=d.ppl||[];if(P.length<2)return'';const sh=pplShares(d),sum=Math.round(sh.reduce((a,b)=>a+b,0)*100)/100,amt=parseFloat(d.amt)||0;
+  return`<div class="lab">How much each</div><div class="list">${P.map((p,i)=>`<div class="pplamt"><b>${esc(p.name)}</b><input inputmode="decimal" value="${sh[i]||''}" placeholder="${CSYM()}0" onchange="A.pplAmt(${i},this.value)"></div>`).join('')}</div>
+  <div class="sub" style="margin:6px 4px">${d.pplEx?`<span class="${Math.abs(sum-amt)>.01?'over':''}">${inr(sum)} of ${inr(amt)} assigned</span> · <a href="#" onclick="event.preventDefault();A.pplEq()">split equally</a>`:amt?'Split equally — change any amount if it wasn’t equal':'Enter the total amount first'}</div>`}
+function pplView(d){const lent=d.who==='lent';
+  return`<div class="addwrap">${pickHead(lent?'Lent to':'Borrowed from')}
+  <div id="pk_ppl">${pplPickerHTML('ppl',{groups:true})}</div>
+  <div id="pplAmts">${pplAmtsHTML(d)}</div>
+  <div class="form" style="margin-top:12px"><label><span>${lent?'Pay back by':'Repay by'}</span><input type="date" value="${d.due||''}" min="${d.date||today()}" onchange="draft.due=this.value"></label></div>
+  <p class="note">${lent?'Lent money isn’t spending — it’s kept in Lent & borrowed until they pay you back.':'Borrowed money isn’t income — it’s kept in Lent & borrowed until you repay it.'}</p>
+  <button class="btn" style="margin-top:auto" onclick="A.pplDone()">Done</button></div>`}
+function debtPickView(d){const dir=d.who==='repay'?'borrowed':'lent',L=(S.debts||[]).filter(x=>x.dir===dir&&debtLeft(x)>0);
+  return`<div class="addwrap">${pickHead(dir==='borrowed'?'Who are you paying back?':'Who paid you back?')}
+  <div class="pklist">${L.map(x=>`<button class="pkrow ${d.debtId===x.id?'on':''}" onclick="A.debtPick('${x.id}')">${kIcon(dir==='lent'?'handheart':'coins',40)}<span class="rt"><b>${esc(x.person)}</b><small>${inr(debtLeft(x))} left of ${inr(+x.amount)} · ${fmtD(x.date)}${x.note?' · '+esc(x.note):''}</small></span>${d.debtId===x.id?'<span class="tick">✓</span>':''}</button>`).join('')||`<div class="empty">${dir==='borrowed'?'You don’t owe anyone right now.':'Nobody owes you right now.'}</div>`}</div>
+  <button class="btn" style="margin-top:auto" onclick="A.view('main')">Done</button></div>`}
 /* ---------- full-screen add entry ---------- */
 const ACC_KICON={bank:'bank',cash:'wallet',card:'card',savings:'piggy',invest:'chart',loan:'doc'};
 let accIco=(a,s=38)=>kIcon(ACC_KICON[a.type]||'grid',s);
@@ -1860,12 +1941,12 @@ function renderAdd(){
   if(d.view==='cat'){sh.innerHTML=catPickerView();return}
   if(d.view.startsWith('acc:')){sh.innerHTML=accPickerView(d.view.slice(4));return}
   if(d.view==='goal'){sh.innerHTML=goalPickerView();return}
-  const SV={repeat:repeatView,split:splitView,tags:tagsView,receipt:receiptView,favs:favsView};if(SV[d.view]){sh.innerHTML=SV[d.view](d);return}
+  const SV={repeat:repeatView,split:splitView,tags:tagsView,receipt:receiptView,favs:favsView,grp:grpView,newgrp:newGrpView,ppl:pplView,debts:debtPickView};if(SV[d.view]){sh.innerHTML=SV[d.view](d);return}
   const ym=(d.date||today()).slice(0,7),sel=d.catId&&S.categories.find(c=>c.id===d.catId);
   const accRow=(field,label)=>{const a=S.accounts.find(x=>x.id===d[field]);
     return selRow(label,`${a?accIco(a):'<span class="selph">?</span>'}<span class="rt"><small>${label}</small><b>${a?esc(a.name):'Choose account'}</b></span>`,`A.view('acc:${field}')`,field==='accId'?'accmeta':'',a?accMeta(field):'')};
-  let rows='';
-  if(d.type==='expense'){
+  let rows='';const wr=whoRows(d,accRow);
+  if(wr!==null)rows=wr;else if(d.type==='expense'){
     let meta='';if(sel){const b=budgetFor(sel,ym),l=b-catSpent(sel.id,ym,d.id);meta=b?(sel.fixed?(l<=b*.02?'paid':inr(l)+' due'):`<span class="${l<0?'over':''}">${inr(l)} left</span>`):''}
     rows=(d.splits&&d.splits.length?selRow('Category',`${kIcon('grid',38)}<span class="rt"><small>Category · split</small><b>${d.splits.map(x=>esc(cat(x.catId).name)).join(' + ')}</b></span>`,`A.view('split')`,'',''):selRow('Category',`${sel?catIco(sel,38):'<span class="selph">?</span>'}<span class="rt"><small>Category</small><b>${sel?esc(catLabel(sel.id)):'Choose category'}</b></span>`,`A.view('cat')`,'',meta))+accRow('accId','Paid from');
   }else if(d.type==='goal'){const g=goalOf(d.goalId),out=d.dir==='out',gx=g&&goalInfo(g);
@@ -1876,16 +1957,16 @@ function renderAdd(){
   else rows=accRow('accId','From')+accRow('toAccId','To');
   sh.innerHTML=`<div class="addwrap">
   <div class="shead compact"><button onclick="A.close()">Cancel</button><b>${d.id?'Edit entry':'New entry'}</b>${d.id?`<button class="delx" onclick="A.delTx()">Delete</button>`:'<button></button>'}</div>
-  <div class="seg">${[['expense','Expense'],['income','Income'],['transfer','Transfer'],['goal','Savings']].map(([k,l])=>`<button class="${d.type===k?'on':''}" onclick="A.type('${k}')">${l}</button>`).join('')}</div>
+  <div class="seg">${[['expense','Expense'],['income','Income'],['transfer','Transfer'],['goal','Savings']].map(([k,l])=>`<button class="${d.type===k?'on':''}" onclick="A.type('${k}')">${l}</button>`).join('')}</div>${whoHTML(d)}
   ${upiBarHTML(d)}${d.viaName?`<div class="viabar">✓ Paid with <b>${esc(d.viaName)}</b> — enter the amount and category</div>`:''}
   ${d.fromSms?`<div class="smsbanner mini">📩 From bank SMS${d.fromSms.bal!=null?` · balance syncs to ${inr(d.fromSms.bal)}`:''}</div>`:''}
   <div class="amtd ${d.amt?'':'zero'}" id="amtd">${amtHTML()}</div>
   <div class="selrows">${rows}</div>
-  ${recentChipsHTML(d)}
+  ${curWho(d)==='me'?recentChipsHTML(d):''}
   <div class="fields compact"><div class="field"><input id="note" list="payeelist" placeholder="Note / paid to" value="${esc(d.note)}" oninput="A.note(this.value)" onchange="A.notePicked(this.value)" maxlength="60" autocomplete="off"><datalist id="payeelist">${payeeOptions().map(p=>`<option value="${esc(p)}">`).join('')}</datalist></div><div class="field datef"><input type="date" value="${d.date}" max="${today()}" onchange="A.date(this.value)"></div></div>
-  ${xtrasHTML(d)}
+  ${curWho(d)==='me'?xtrasHTML(d):''}
   <div class="keys">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="A.key('${k}')">${k}</button>`).join('')}</div>
-  ${d.upi&&d.type==='expense'?`<button class="btn savebtn" onclick="A.saveAndPay()">${d.payApp==='none'?'Save expense':'Save & open '+esc((UPI_APPS.find(a=>a[0]===d.payApp)||UPI_APPS[0])[1])+' to pay'}</button>`:`<button class="btn savebtn" onclick="A.saveTx()">${d.type==='goal'?(d.dir==='out'?'Withdraw from goal':'Save to goal'):'Save '+(d.type==='expense'?'expense':d.type)}</button>`}</div>`;
+  ${d.upi&&d.type==='expense'&&curWho(d)==='me'?`<button class="btn savebtn" onclick="A.saveAndPay()">${d.payApp==='none'?'Save expense':'Save & open '+esc((UPI_APPS.find(a=>a[0]===d.payApp)||UPI_APPS[0])[1])+' to pay'}</button>`:`<button class="btn savebtn" onclick="A.saveTx()">${d.type==='goal'?(d.dir==='out'?'Withdraw from goal':'Save to goal'):(whoBtn(d)||'Save '+(d.type==='expense'?'expense':d.type))}</button>`}</div>`;
 }
 
 function goalPickerView(){const L=S.goals||[];
@@ -2043,8 +2124,8 @@ function catSpent(catId,ym,excludeId){let s=0;for(const t of S.txns){if(t.type!=
 function balance(a,excl,upto){
   const card=a.type==='card'||a.type==='loan';let b=+a.opening||0;
   if(a.type==='loan')for(const e of a.emiLog||[])if(e.tx!==excl&&(!upto||e.d<=upto))b-=e.p;
-  if(!card)for(const d of S.debts||[]){if(upto&&d.date>upto)continue;if(d.accId===a.id)b+=d.dir==='lent'?-d.amount:+d.amount;for(const q of d.pays||[])if(q.accId===a.id&&(!upto||q.d<=upto))b+=d.dir==='lent'?q.a:-q.a}
-  if(!card)for(const g of S.groups||[]){for(const e of g.exps||[])if(e.paidBy==='me'&&e.accId===a.id&&(!upto||e.date<=upto))b-=e.amount-(e.split.me||0);for(const q of g.settles||[])if(q.accId===a.id&&(!upto||q.d<=upto)){if(q.from==='me')b-=q.a;if(q.to==='me')b+=q.a}}
+  {const sg=card?-1:1;for(const d of S.debts||[]){if(upto&&d.date>upto)continue;if(d.accId===a.id)b+=sg*(d.dir==='lent'?-d.amount:+d.amount);for(const q of d.pays||[])if(q.accId===a.id&&(!upto||q.d<=upto))b+=sg*(d.dir==='lent'?q.a:-q.a)}}
+  {const sg=card?-1:1;for(const g of S.groups||[]){for(const e of g.exps||[])if(e.paidBy==='me'&&e.accId===a.id&&(!upto||e.date<=upto))b-=sg*(e.amount-(e.split.me||0));for(const q of g.settles||[])if(q.accId===a.id&&(!upto||q.d<=upto)){if(q.from==='me')b-=sg*q.a;if(q.to==='me')b+=sg*q.a}}}
   for(const t of S.txns){if(t.id===excl||t.noBal||(upto&&t.date>upto))continue;
     if(t.accId===a.id){
       if(t.type==='income'||(t.type==='goal'&&t.dir==='out'))b+=card?-t.amount:t.amount;
@@ -2175,20 +2256,20 @@ function debtRow(d){const l=debtLeft(d),od=d.due&&l>0&&d.due<today();
 function debtsHTML(){const L=(S.debts||[]),t=debtTotals(),open=L.filter(d=>debtLeft(d)>0),done=L.filter(d=>debtLeft(d)<=0);
   return`<h2>Lent & borrowed <button onclick="A.newDebt()">+ Add</button></h2>
   ${L.length?`<div class="card debtsum"><div><small>Others owe you</small><b class="pos">${inr(t.rec)}</b></div><div><small>You owe</small><b class="${t.pay?'over':''}">${inr(t.pay)}</b></div></div>`:''}
-  <div class="list">${open.map(debtRow).join('')||'<div class="empty">Lent money to a friend or borrowed from family?<br>Track it here and settle up later.</div>'}</div>
+  <div class="list">${open.map(debtRow).join('')||'<div class="empty">Lent money to a friend or borrowed from family?<br>Track it here and settle up later.<br><small>Tip: while logging, tap ＋ → Expense → “Lent to someone” or Income → “Borrowed money”.</small></div>'}</div>
   ${done.length?`<details class="settled"><summary>Settled (${done.length})</summary><div class="list">${done.slice(-20).reverse().map(debtRow).join('')}</div></details>`:''}`}
 function debtForm(dir){ui.dDir=dir||ui.dDir||'lent';const accs=S.accounts.filter(a=>a.type==='bank'||a.type==='cash'),known=[...new Set((S.debts||[]).map(d=>d.person))];
   openSheet(`<div class="grab"></div><div class="shead"><button onclick="A.close()">Cancel</button><b>Lent / borrowed</b><button onclick="A.debtSave()">Save</button></div>
   <div class="seg" style="margin-bottom:12px"><button class="${ui.dDir==='lent'?'on':''}" onclick="debtForm('lent')">I lent</button><button class="${ui.dDir==='borrowed'?'on':''}" onclick="debtForm('borrowed')">I borrowed</button></div>
-  <div class="form">
-   <label><span>${ui.dDir==='lent'?'To':'From'}</span><input id="dPerson" list="dPeople" placeholder="Name" autocomplete="off"><datalist id="dPeople">${known.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>
+  <div class="lab">${ui.dDir==='lent'?'Lent to':'Borrowed from'}</div><div id="pk_debt">${pplPickerHTML('debt')}</div>
+  <div class="form" style="margin-top:12px">
    <label><span>Amount</span><input id="dAmt" inputmode="decimal" placeholder="${CSYM()}0"></label>
    <label><span>Date</span><input id="dDate" type="date" value="${today()}"></label>
    <label><span>${ui.dDir==='lent'?'Pay back by':'Repay by'}</span><input id="dDue" type="date"></label>
    <label><span>${ui.dDir==='lent'?'Paid from':'Received in'}</span><select id="dAcc"><option value="">Don’t change any balance</option>${accs.map(a=>`<option value="${a.id}" ${a.id===(S.lastAccId||accs[0]&&accs[0].id)?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>
    <label><span>Note</span><input id="dNote" placeholder="Optional" maxlength="60"></label>
-  </div><p class="note">This isn’t counted as spending or income — it’s money that should come back${ui.dDir==='borrowed'?' to them':''}. Choosing an account adjusts its balance.</p>`);
-  setTimeout(()=>{const i=$('#dPerson');if(i)i.focus()},300)}
+  </div><p class="note">This isn’t counted as spending or income — it’s money that should come back${ui.dDir==='borrowed'?' to them':''}. Choosing an account adjusts its balance. With several people, the amount is split equally.</p>`);
+}
 function debtSheet(id){const d=(S.debts||[]).find(x=>x.id===id);if(!d)return;const l=debtLeft(d),accs=S.accounts.filter(a=>a.type==='bank'||a.type==='cash');
   openSheet(`<div class="grab"></div><div class="shead"><button></button><b>${esc(d.person)}</b><button onclick="A.close();A.render()">Done</button></div>
   <div class="card" style="text-align:center"><small class="sub">${d.dir==='lent'?(l?esc(d.person)+' owes you':'All paid back'):(l?'You owe '+esc(d.person):'All repaid')}</small><div class="big ${d.dir==='lent'?'pos':''}" style="margin-top:4px">${inr(l)}</div><div class="sub">of ${inr(+d.amount)} ${d.dir==='lent'?'lent':'borrowed'} on ${fmtD(d.date)}${d.due?' · due '+fmtD(d.due):''}</div></div>
@@ -2304,6 +2385,7 @@ function groupSheet(id){const g=(S.groups||[]).find(x=>x.id===id);if(!g)return;c
   <div class="lab" style="margin-top:14px">Expenses</div><div class="list">${(g.exps||[]).slice().reverse().map(e=>`<div class="row"><span class="rt"><b>${esc(e.desc)}</b><small>${esc(gName(g,e.paidBy))} paid ${inr(e.amount)} · ${fmtD(e.date)} · split ${Object.keys(e.split).length} ways${e.split[ME]?` · your share ${inr(e.split[ME])}`:''}</small></span><button class="xdel" aria-label="Delete" onclick="A.gExpDel('${id}','${e.id}')">✕</button></div>`).join('')||'<div class="empty">No expenses yet</div>'}
   ${(g.settles||[]).slice().reverse().map((s,i)=>`<div class="row"><span class="rt"><b>✓ ${esc(gName(g,s.from))} paid ${esc(gName(g,s.to))}</b><small>${inr(s.a)} · ${fmtD(s.d)}</small></span><button class="xdel" aria-label="Delete" onclick="A.gSettleDel('${id}',${g.settles.length-1-i})">✕</button></div>`).join('')}</div>
   <div class="form" style="margin-top:14px"><label><span>Group name</span><input value="${esc(g.name)}" onchange="A.gSet('${id}','name',this.value)"></label><label><span>Members</span><input value="${esc(g.members.map(m=>m.name).join(', '))}" onchange="A.gSet('${id}','members',this.value)" placeholder="Names, comma separated"></label></div>
+  <button class="btn ghost" style="margin-top:8px" onclick="A.gAddC('${id}')">📇 Add friends from contacts</button>
   <div style="margin-top:20px"><button class="btn red" onclick="A.gDel('${id}')">Delete group</button></div>`)}
 function gExpForm(id){const g=(S.groups||[]).find(x=>x.id===id);if(!g)return;const all=[{id:ME,name:'You'},...g.members],accs=S.accounts.filter(a=>['bank','cash','card'].includes(a.type)&&!a.hidden);
   openSheet(`<div class="grab"></div><div class="shead"><button onclick="A.groupSheet('${id}')">‹ Back</button><b>Group expense</b><button onclick="A.gExpSave('${id}')">Save</button></div>
@@ -4220,9 +4302,62 @@ const A={
     else if(k==='.'){if(!a.includes('.'))a=(a||'0')+'.'}
     else{if(a==='0')a='';if(a.includes('.')&&a.split('.')[1].length>=2)return;if(a.split('.')[0].length>=8&&!a.includes('.'))return;a+=k}
     draft.amt=a;const el=$('#amtd');el.innerHTML=amtHTML();el.classList.toggle('zero',!a);const w=$('#accmeta');if(w)w.innerHTML=accMeta('accId')},
+  who(k){sfx('select');draft.who=k;if((k==='lent'||k==='borrowed')&&!(draft.ppl||[]).length)draft.view='ppl';else if(k==='split'&&!draft.grp)draft.view='grp';else if((k==='repay'||k==='back')&&!draft.debtId)draft.view='debts';renderAdd()},
+  async pplC(key){const r=await pickContacts(true);if(!r.length)return;const L=pplList(key);r.forEach(c=>{if(!L.some(x=>x.name.toLowerCase()===c.name.toLowerCase()))L.push(c)});sfx('select');pplRefresh(key)},
+  pplM(key){const i=$('#pin_'+key),v=(i&&i.value||'').trim();if(!v)return;const L=pplList(key);if(!L.some(x=>x.name.toLowerCase()===v.toLowerCase()))L.push({name:v.slice(0,40),phone:''});pplRefresh(key);setTimeout(()=>{const j=$('#pin_'+key);if(j)j.focus()},60)},
+  pplDel(key,i){pplList(key).splice(i,1);pplRefresh(key)},
+  pplK(key,i){const p=pplFree(key)[i];if(p)pplList(key).push({...p});pplRefresh(key)},
+  pplG(key,gk){const G=grpOf(gk);if(!G)return;const L=pplList(key);G.members.forEach(m=>{if(m.id!==ME&&!L.some(x=>x.name.toLowerCase()===m.name.toLowerCase()))L.push({name:m.name,phone:m.phone||''})});pplRefresh(key)},
+  pplAmt(i,v){const d=draft;d.pplEx=pplShares(d).slice();d.pplEx[i]=+String(v).replace(/[^\d.]/g,'')||0;const el=$('#pplAmts');if(el)el.innerHTML=pplAmtsHTML(d)},
+  pplEq(){draft.pplEx=null;const el=$('#pplAmts');if(el)el.innerHTML=pplAmtsHTML(draft)},
+  pplDone(){const i=$('#pin_ppl');if(i&&i.value.trim())A.pplM('ppl');draft.view='main';renderAdd()},
+  grpPick(k){draft.grp=k;draft.gWho=null;draft.paidBy=ME;if(k[0]==='B'){const c=k.slice(2);if(!SG.live[c]||!SG.live[c].g){try{sgWatch(c)}catch(e){}[800,2000,4000].forEach(ms=>setTimeout(()=>{if(draft&&draft.view==='grp')renderAdd()},ms))}}sfx('select');renderAdd()},
+  grpPaid(id){draft.paidBy=id;renderAdd()},
+  grpWho(id){const w=grpShare(draft).who.slice();draft.gWho=w.includes(id)?w.filter(x=>x!==id):w.concat(id);renderAdd()},
+  debtPick(id){const x=(S.debts||[]).find(q=>q.id===id);if(!x)return;draft.debtId=id;if(!(parseFloat(draft.amt)>0))draft.amt=String(Math.round(debtLeft(x)*100)/100);draft.view='main';sfx('select');renderAdd()},
+  ngSet(k,v){ui.ng[k]=v;pplRefresh('ng')},
+  async ngCreate(){const n=ui.ng,ctx=n.ctx,name=(n.name||'').trim().slice(0,40);if(!name)return toast('Give the group a name','warn');
+    const pick=key=>{if(ctx==='add'){draft.grp=key;draft.gWho=null;draft.paidBy=ME;draft.view='grp';renderAdd()}};
+    if(n.live){if(!sgMe())return toast('Sign in with Google first — Profile → Backup','warn');const code=sgCodeGen(),me=(n.me||'').trim().slice(0,24)||'Me';
+      try{await Cloud.sgCreate(code,{name,members:{[sgMe()]:{name:me,at:Date.now()}},cur:prefs.cur||'INR'})}catch(e){return toast('Couldn’t create: '+(e.code||e.message),'danger')}
+      sgList().push({code,name,bal:0});sgAcc(code,name);save();sgWatch(code);sfx('save');ui.ng=null;if(ctx==='add')pick('B:'+code);else A.sgGroup(code);setTimeout(()=>A.sgInvite(code),700);return}
+    const ty=(($('#pin_ng')||{}).value||'').trim();if(ty&&!n.mem.some(x=>x.name.toLowerCase()===ty.toLowerCase()))n.mem.push({name:ty.slice(0,24),phone:''});
+    if(!n.mem.length)return toast('Add at least one friend','warn');
+    const g={id:uid(),name,icon:'family',members:n.mem.slice(0,30).map(p=>({id:uid(),name:p.name.slice(0,24),phone:p.phone||''})),exps:[],settles:[]};
+    S.groups=(S.groups||[]).concat(g);save();sfx('save');ui.ng=null;toast('Group created');if(ctx==='add')pick('L:'+g.id);else{render();groupSheet(g.id)}},
+  async gAddC(id){const g=(S.groups||[]).find(x=>x.id===id);if(!g)return;const r=await pickContacts(true);let n=0;
+    r.forEach(c=>{const m=g.members.find(x=>x.name.toLowerCase()===c.name.toLowerCase());if(m){if(!m.phone&&c.phone)m.phone=c.phone}else{g.members.push({id:uid(),name:c.name.slice(0,24),phone:c.phone});n++}});if(r.length){save();groupSheet(id);toast(n?`Added ${n} ${n>1?'friends':'friend'}`:'Already in the group')}},
+  async saveWho(w,amount){const d=draft;if(!d)return;const pb=d.paidBy||ME;
+    if(!d.accId&&!(w==='split'&&pb!==ME))return toast('Pick an account','warn');
+    if((w==='lent'||w==='repay'||(w==='split'&&pb===ME))&&!d.fromSms){const a=acc(d.accId),v=S.accounts.includes(a)?availFor(a,d):null;if(v!==null&&amount>v)return toast(`Insufficient balance in ${a.name}: only ${inr(v)} available`,'danger')}
+    const date=d.date||today(),note=(d.note||'').trim().slice(0,60);
+    const done=(msg,fx)=>{if(d.accId)S.lastAccId=d.accId;save();document.body.classList.remove('sheet-open');draft=null;render();try{cloudSync()}catch(e){}
+      try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}sfx(fx.type==='income'?'income':'transfer');try{if(fx.amount>0&&fx.accId)moneyFX(fx)}catch(e){}toast(msg)};
+    if(w==='lent'||w==='borrowed'){const P=d.ppl||[];if(!P.length){d.view='ppl';renderAdd();return toast(w==='lent'?'Add who you lent to':'Add who you borrowed from','warn')}
+      const sh=pplShares(d),sum=Math.round(sh.reduce((a,b)=>a+b,0)*100)/100;if(Math.abs(sum-amount)>.011){d.view='ppl';renderAdd();return toast(`Amounts add up to ${inr(sum)}, not ${inr(amount)}`,'warn')}
+      P.forEach((p,i)=>{if(sh[i]>0)S.debts=(S.debts||[]).concat({id:uid(),dir:w,person:p.name.slice(0,40),phone:p.phone||'',amount:sh[i],date,due:d.due||'',accId:d.accId,note,pays:[]})});
+      const who=P.length>1?P.length+' people':P[0].name;
+      return done(w==='lent'?`${who} owe${P.length>1?'':'s'} you ${inr(amount)} · in Lent & borrowed`:`You owe ${who} ${inr(amount)} · in Lent & borrowed`,{type:w==='lent'?'expense':'income',amount,accId:d.accId})}
+    if(w==='repay'||w==='back'){const x=(S.debts||[]).find(q=>q.id===d.debtId);if(!x){d.view='debts';renderAdd();return toast('Choose who','warn')}
+      const l=debtLeft(x);if(amount>l+.01&&!confirm(`Only ${inr(l)} is left with ${x.person}. Record ${inr(l)}?`))return;const a=Math.round(Math.min(amount,l)*100)/100;
+      x.pays=(x.pays||[]).concat({d:date,a,accId:d.accId});
+      return done(debtLeft(x)<=0?`🎉 Settled with ${x.person}`:`${inr(debtLeft(x))} still ${x.dir==='lent'?'to come':'to pay'}`,{type:w==='back'?'income':'expense',amount:a,accId:d.accId})}
+    const G=grpOf(d.grp);if(!G){d.view='grp';renderAdd();return toast('Choose a group','warn')}
+    if(!d.catId)return toast('Pick a category for your share','warn');
+    const sh=grpShare(d);if(!sh.who.length){d.view='grp';renderAdd();return toast('Pick who shares it','warn')}
+    const desc=(note||catLabel(d.catId)).slice(0,50);
+    if(!G.live){const g=(S.groups||[]).find(x=>'L:'+x.id===G.key);const e={id:uid(),desc,amount,paidBy:pb,split:sh.out,date,accId:pb===ME?d.accId:''};
+      if(sh.out[ME]){const t={id:uid(),type:'expense',amount:sh.out[ME],accId:d.accId||S.lastAccId,catId:d.catId,date,note:desc+' · '+g.name,ts:Date.now(),group:g.id};if(pb!==ME)t.noBal=true;if(d.tags&&d.tags.length)t.tags=d.tags.slice();S.txns.push(t);e.txId=t.id}
+      g.exps=(g.exps||[]).concat(e);const me=gNet(g)[ME];
+      return done(Math.abs(me)<.5?`Split in ${g.name} · all settled`:me>0?`Split in ${g.name} · friends owe you ${inr(me)}`:`Split in ${g.name} · you owe ${inr(-me)}`,{type:'expense',amount:pb===ME?amount:sh.mine,accId:d.accId,catId:d.catId})}
+    const code=G.key.slice(2),me=sgMe();if(!me)return toast('Sign in to use Bucks Split','warn');const map=u=>u===ME?me:u,split={};Object.entries(sh.out).forEach(([u,v])=>split[map(u)]=v);
+    const item={type:'exp',desc:desc.slice(0,60),amount,paidBy:map(pb),split,date,mode:'eq',catId:d.catId};if(pb===ME&&d.accId)item.payAcc=d.accId;
+    try{await Cloud.sgPut(code,uid(),item)}catch(e){return toast('Couldn’t save: '+(e.code||e.message),'danger')}
+    done(`Split in ${G.name} · shared live`,{type:'expense',amount:pb===ME?amount:sh.mine,accId:pb===ME?d.accId:sgAcc(code).id,catId:d.catId})},
   saveTx(){
     const d=draft;const amount=Math.round(parseFloat(d.amt)*100)/100;
     if(!(amount>0))return toast('Enter an amount','warn');
+    {const w=curWho(d);if(w!=='me')return A.saveWho(w,amount)}
     if(d.type==='expense'&&d.splits&&d.splits.length){const sum=d.splits.reduce((a,x)=>a+(+x.amount||0),0);if(d.splits.some(x=>!x.catId||!(+x.amount>0)))return toast('Each split needs a category and amount','warn');if(Math.abs(sum-amount)>.01)return toast(`Splits add up to ${inr(sum)}, not ${inr(amount)}`,'warn');d.catId=d.splits[0].catId}
     if(d.type==='expense'&&!d.catId)return toast('Pick a category','warn');
     if(d.type==='goal'){const g=goalOf(d.goalId);if(!g)return toast('Pick a savings goal','warn');if(!d.accId)return toast('Pick an account','warn');
@@ -4367,9 +4502,7 @@ const A={
   coach(){if(!needPro('Money Coach'))return;ui.tab='txns';ui.act='an';ui.anTab='coach';render();scrollTo(0,0)},
   cmp(k,v,live){ui[k]=+v;if(live){const lab=event&&event.target&&event.target.nextElementSibling;if(lab)lab.textContent=k==='cm'?inr(+v):k==='cy'?v+' years':v+'% a year';return}const el=$('#cmpd');if(el)el.outerHTML=compoundHTML()},
   coachGoal(name,target){if(!needPro('Savings goals'))return;const g={id:uid(),name,icon:name.startsWith('Emergency')?'shield':'piggy',target:Math.round(target),date:'',saved:0,accId:''};S.goals=(S.goals||[]).concat(g);save();toast('Goal created — add money from the Savings tab');goalSheet(g.id)},
-  newGroup(){const name=prompt('Group name','Goa trip');if(!name)return;const mem=prompt('Who else is in it? (names, comma separated)','');
-    const members=String(mem||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20).map(n=>({id:uid(),name:n.slice(0,24)}));if(!members.length)return toast('Add at least one other person','warn');
-    const g={id:uid(),name:name.trim().slice(0,40),icon:'family',members,exps:[],settles:[]};S.groups=(S.groups||[]).concat(g);save();render();groupSheet(g.id)},
+  newGroup(){ui.ng={name:'',live:false,mem:[],me:((cloudUser&&cloudUser.displayName)||'').split(' ')[0],ctx:'acc'};openSheet(newGrpSheetHTML())},
   groupSheet:id=>groupSheet(id),
   gExpForm:id=>gExpForm(id),
   gSplitPrev(){const a=+String($('#geAmt').value).replace(/[^\d.]/g,'')||0,who=[...document.querySelectorAll('#geWho .chip.on')];$('#gePrev').textContent=who.length&&a?`${inr(a/who.length)} each · ${who.length} people`:''},
@@ -4403,13 +4536,16 @@ const A={
   famInvite(){const url=location.origin+location.pathname+'?family='+S.family.code,txt=`Join our family budget on Track your Bucks 💚\nOpen ${url}\nor enter code ${S.family.code} in Profile → Family sharing.`;if(navigator.share)navigator.share({text:txt}).catch(()=>{});else A.copy(txt)},
   async famLeave(){if(!confirm('Leave this family? Your shared numbers are removed.'))return;try{await Cloud.famLeave(S.family.code)}catch(e){}delete S.family;famCache=null;save();A.close();render();toast('Left the family')},
 
-  newDebt:()=>debtForm(),
+  newDebt:()=>{ui.dp=[];debtForm()},
   debtSheet:id=>debtSheet(id),
-  debtSave(){const person=($('#dPerson').value||'').trim(),amount=Math.round((+String($('#dAmt').value).replace(/[^\d.]/g,'')||0)*100)/100;
-    if(!person)return toast('Add a name','warn');if(!(amount>0))return toast('Enter the amount','warn');
-    const d={id:uid(),dir:ui.dDir||'lent',person:person.slice(0,40),amount,date:$('#dDate').value||today(),due:$('#dDue').value||'',accId:$('#dAcc').value||'',note:($('#dNote').value||'').trim(),pays:[]};
-    if(d.accId&&d.dir==='lent'){const a=acc(d.accId);if(balance(a)<amount&&!confirm(`${a.name} has only ${inr(balance(a))}. Save anyway?`))return}
-    S.debts=(S.debts||[]).concat(d);save();A.close();render();sfx('transfer');toast(d.dir==='lent'?`${person} owes you ${inr(amount)}`:`You owe ${person} ${inr(amount)}`)},
+  debtSave(){const P=(ui.dp||[]).slice(),ty=(($('#pin_debt')||{}).value||'').trim();if(ty&&!P.some(x=>x.name.toLowerCase()===ty.toLowerCase()))P.push({name:ty.slice(0,40),phone:''});
+    const amount=Math.round((+String($('#dAmt').value).replace(/[^\d.]/g,'')||0)*100)/100;
+    if(!P.length)return toast('Add a name','warn');if(!(amount>0))return toast('Enter the amount','warn');
+    const dir=ui.dDir||'lent',accId=$('#dAcc').value||'';
+    if(accId&&dir==='lent'){const a=acc(accId);if(balance(a)<amount&&!confirm(`${a.name} has only ${inr(balance(a))}. Save anyway?`))return}
+    const each=Math.floor(amount/P.length*100)/100,base={dir,date:$('#dDate').value||today(),due:$('#dDue').value||'',accId,note:($('#dNote').value||'').trim()};
+    P.forEach((p,i)=>{S.debts=(S.debts||[]).concat({id:uid(),...base,person:p.name.slice(0,40),phone:p.phone||'',amount:i===0?Math.round((amount-each*(P.length-1))*100)/100:each,pays:[]})});
+    ui.dp=[];save();A.close();render();sfx('transfer');const who=P.length>1?P.length+' people':P[0].name;toast(dir==='lent'?`${who} owe${P.length>1?'':'s'} you ${inr(amount)}`:`You owe ${who} ${inr(amount)}`)},
   debtPay(id){const d=(S.debts||[]).find(x=>x.id===id);if(!d)return;const l=debtLeft(d);let v=+String($('#pAmt').value||l).replace(/[^\d.]/g,'');if(!(v>0))return;v=Math.min(v,l);
     d.pays=(d.pays||[]).concat({d:today(),a:Math.round(v*100)/100,accId:$('#pAcc').value||''});save();sfx(d.dir==='lent'?'income':'pay');
     if(debtLeft(d)<=0){A.close();render();toast(`🎉 Settled with ${d.person}`)}else{debtSheet(id);toast(`${inr(debtLeft(d))} still ${d.dir==='lent'?'to come':'to pay'}`)}},
@@ -4417,6 +4553,7 @@ const A={
   debtSet(id,k,v){const d=(S.debts||[]).find(x=>x.id===id);if(!d)return;d[k]=String(v).trim().slice(0,60);save()},
   debtDel(id){if(!confirm('Delete this record? Account balances it changed go back.'))return;S.debts=(S.debts||[]).filter(x=>x.id!==id);save();A.close();render()},
   debtRemind(id){const d=(S.debts||[]).find(x=>x.id===id);if(!d)return;const msg=`Hi ${d.person}, just a gentle reminder about the ${inr(debtLeft(d))} from ${fmtD(d.date)}${d.note?' ('+d.note+')':''}. Thanks!`;
+    {const w=waNum(d.phone);if(w){location.href='https://wa.me/'+w+'?text='+encodeURIComponent(msg);return}}
     if(navigator.share)navigator.share({text:msg}).catch(()=>{});else A.copy(msg)},
   payEmi(id){const a=S.accounts.find(x=>x.id===id);if(!a)return;const from=S.accounts.find(x=>x.type==='bank');
     let catId=a.billCat&&S.categories.some(c=>c.id===a.billCat)?a.billCat:(S.categories.find(c=>c.fixed&&/emi|loan/i.test(c.name))||{}).id;
