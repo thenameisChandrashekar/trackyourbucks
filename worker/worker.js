@@ -10,6 +10,7 @@
    Email: RESEND_API_KEY (secret, from resend.com) · plain variables MAIL_FROM = Track your Bucks <hello@trackyourbucks.com>,
           SUPPORT_EMAIL = trackyourbuckssupport@gmail.com, OWNER_EMAIL = the owner's Google sign-in email (can send update emails)
    Cron trigger: "30 * * * *" (every hour at :30 UTC = every hour on the hour in India) for reminders and the email series
+   GET /geo → the visitor's country (from Cloudflare), used to pick the default currency
    Endpoints: POST /fn/<name>  (proCheckout, proVerify, proCancelAutoRenew, referCode, referClaim, hello, sync, support, mailPrefs, broadcast, testPush)
               POST /webhook    (Razorpay webhook) · GET /unsub (one-click unsubscribe from tips & offers)                  */
 
@@ -97,12 +98,13 @@ async function grant(env, uid, days, info) {
     subscriptionId: info.subscriptionId || d.subscriptionId || null, method: info.method || d.method || '', lastPaymentAt: info.paymentId ? Date.now() : (d.lastPaymentAt || 0),
     payments: [...(d.payments || []).slice(-50), info.paymentId].filter(Boolean), email: info.email || d.email || '' };
   await db.set(path, next);
+  if (info.paymentId && !info.title) { const mm = (await member(env, uid)) || {}; info.title = tx(mm, 'pro'); info.body = tx(mm, 'proB', '{until}') }
   if (info.title) { await db.add(`inbox/${uid}/items`, { cat: 'pay', act: 'pro', at: Date.now(), title: info.title, body: info.body.replace('{until}', fmt(until)) }); await push(env, uid, info.title, info.body.replace('{until}', fmt(until)), './?inbox=1', 'pay').catch(() => {}) }
   if (info.paymentId) { const m = (await member(env, uid)) || {}, to = info.email || m.email || d.email, p = PLANS[info.plan] || {};
-    await sendMail(env, to, info.renew ? `Bucks Pro renewed — ₹${p.amt || ''} received` : `Payment received — welcome to Bucks Pro 🎉`, { pre: `Pro is active till ${fmt(until)}.`, title: info.renew ? 'Bucks Pro renewed ✅' : 'You’re Pro! 🎉',
-      intro: info.renew ? 'Thanks for staying with us. Your auto-renew payment went through.' : 'Thank you for supporting Track your Bucks. Your payment went through and every Pro feature is now unlocked.',
+    await sendMail(env, to, info.renew ? `Bucks Pro renewed — ₹${p.amt || ''} received` : `Payment received — welcome to Bucks Pro 🎉`, { kicker: 'Receipt', pre: `Pro is active till ${fmt(until)}.`, title: info.renew ? 'Bucks Pro renewed ✅' : 'You’re Pro! 🎉',
+      intro: info.renew ? 'Thanks for staying with us — your renewal went through.' : 'Thank you! Every Pro feature is now unlocked.',
       items: [['Amount', `₹${p.amt || ''} (${p.label || ''} plan)`], ['Paid via', esc(info.method || '')], ['Pro active till', fmt(until)], ['Payment ID', esc(info.paymentId)], ['Auto-renew', next.autoRenew ? 'On — you can turn it off anytime in Profile → Bucks Pro' : 'Off — we’ll remind you before Pro ends']],
-      cta: 'Open Track your Bucks', ctaUrl: OPEN, outro: 'Need an invoice, a refund (within 7 days), or have a question? Just reply to this email.' }, { tag: 'receipt' }).catch(() => {}) }
+      cta: 'Open Track your Bucks', ctaUrl: OPEN, outro: 'Invoice, refund (within 7 days) or a question? Just reply.' }, { tag: 'receipt' }).catch(() => {}) }
   return next;
 }
 
@@ -126,22 +128,33 @@ async function notifyUser(env, uid, cat, title, body, url, tag) { // in-app inbo
 /* ---------- Email (Resend) ---------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function unsubLink(env, uid) { return `https://bucks-pay.official-chandrashekar-v.workers.dev/unsub?u=${encodeURIComponent(uid)}&s=${(await hmacHex(env.RAZORPAY_KEY_SECRET, 'unsub:' + uid)).slice(0, 24)}` }
-function mailHTML({ pre, title, intro, items, cta, ctaUrl, outro, unsub }) {
-  const li = (items || []).map(([h, t]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eee"><b style="font-size:15px;color:#111">${h}</b>${t ? `<div style="font-size:14px;color:#555;margin-top:2px;line-height:1.5">${t}</div>` : ''}</td></tr>`).join('');
-  return `<!doctype html><html><body style="margin:0;background:#f5f5f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111">
-<span style="display:none;max-height:0;overflow:hidden">${esc(pre || '')}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:24px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:20px;overflow:hidden">
-<tr><td style="background:#111;padding:22px 28px"><img src="${SITE}icon-192.png" width="40" height="40" alt="" style="border-radius:10px;vertical-align:middle"> <span style="color:#fff;font-weight:800;font-size:19px;letter-spacing:-.3px;vertical-align:middle;margin-left:8px">track your bucks</span></td></tr>
-<tr><td style="padding:28px">
-<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;letter-spacing:-.4px">${title}</h1>
-<p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#333">${intro}</p>
-${li ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:10px 0">${li}</table>` : ''}
-${cta ? `<p style="margin:22px 0"><a href="${ctaUrl || SITE}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 26px;border-radius:999px">${cta}</a></p>` : ''}
-${outro ? `<p style="margin:0;font-size:14px;line-height:1.6;color:#555">${outro}</p>` : ''}
-<p style="margin:22px 0 0;font-size:14px;color:#555">— The Track your Bucks family</p>
+function mailHTML({ pre, kicker, title, intro, items, stats, cta, ctaUrl, outro, unsub }) {
+  const F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const st = (stats || []).length ? `<tr><td style="padding:4px 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${stats.map(([l, v, c]) => `<td width="${Math.floor(100 / stats.length)}%" style="padding:0 4px"><div style="background:#f6f5f2;border-radius:16px;padding:14px 12px;text-align:center"><div style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#8a8a8a;font-weight:700">${l}</div><div style="font-size:20px;font-weight:800;letter-spacing:-.4px;color:${c || '#111'};margin-top:4px">${v}</div></div></td>`).join('')}</tr></table></td></tr>` : '';
+  const li = (items || []).map(([h, t], i) => `<tr><td valign="top" width="34" style="padding:12px 0"><div style="width:26px;height:26px;border-radius:9px;background:#111;color:#fff;font-size:12px;font-weight:800;line-height:26px;text-align:center">${i + 1}</div></td><td style="padding:12px 0 12px 10px;border-bottom:1px solid #f0efeb"><div style="font-size:15px;font-weight:700;color:#111">${h}</div>${t ? `<div style="font-size:14px;color:#5b5b5b;margin-top:3px;line-height:1.55">${t}</div>` : ''}</td></tr>`).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(String(title || '').replace(/<[^>]+>/g, ''))}</title></head>
+<body style="margin:0;padding:0;background:#efede8;font-family:${F};color:#111;-webkit-font-smoothing:antialiased">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(pre || '')}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efede8"><tr><td align="center" style="padding:28px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px">
+<tr><td style="padding:0 6px 16px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td><img src="${SITE}icon-192.png" width="34" height="34" alt="" style="display:block;border-radius:10px"></td><td style="padding-left:10px;font-size:17px;font-weight:800;letter-spacing:-.4px;color:#111">track your bucks</td></tr></table></td></tr>
+<tr><td style="background:#ffffff;border-radius:26px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td style="background:#0f0f11;background-image:linear-gradient(135deg,#0f0f11 0%,#1f1d24 60%,#2a2433 100%);padding:34px 32px 30px">
+${kicker ? `<div style="font-size:11px;letter-spacing:1.6px;font-weight:800;color:#b9b3c9;text-transform:uppercase;margin-bottom:10px">${kicker}</div>` : ''}
+<div style="font-size:26px;line-height:1.22;font-weight:800;letter-spacing:-.6px;color:#ffffff">${title}</div>
+${pre ? `<div style="font-size:15px;line-height:1.5;color:#c9c6cf;margin-top:10px">${esc(pre)}</div>` : ''}
 </td></tr>
-<tr><td style="padding:18px 28px;background:#fafafa;font-size:12px;line-height:1.6;color:#888">Questions or a problem? Just reply to this email, or write to <a href="mailto:trackyourbuckssupport@gmail.com" style="color:#555">trackyourbuckssupport@gmail.com</a>.<br>Track your Bucks · Bengaluru, India · <a href="${SITE}privacy.html" style="color:#888">Privacy</a>${unsub ? ` · <a href="${unsub}" style="color:#888">Unsubscribe from tips &amp; offers</a>` : ''}</td></tr>
+<tr><td style="height:4px;background:linear-gradient(90deg,#7c5cff,#22c55e,#f59e0b);font-size:0;line-height:0">&nbsp;</td></tr>
+${intro ? `<tr><td style="padding:26px 32px 6px;font-size:15.5px;line-height:1.65;color:#2b2b2b">${intro}</td></tr>` : '<tr><td style="height:18px"></td></tr>'}
+${st}
+${li ? `<tr><td style="padding:4px 32px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${li}</table></td></tr>` : ''}
+${cta ? `<tr><td style="padding:22px 32px 6px"><a href="${ctaUrl || SITE}" style="display:inline-block;background:#111;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:15px 28px;border-radius:999px">${cta} &nbsp;→</a></td></tr>` : ''}
+${outro ? `<tr><td style="padding:16px 32px 0;font-size:14px;line-height:1.6;color:#6b6b6b">${outro}</td></tr>` : ''}
+<tr><td style="padding:22px 32px 30px;font-size:14px;color:#6b6b6b">— Team Track your Bucks</td></tr>
+</table></td></tr>
+<tr><td style="padding:20px 10px 6px;text-align:center;font-size:12px;line-height:1.7;color:#8d8a83">Reply to this email anytime — a real person reads it.<br>
+<a href="${SITE}" style="color:#5f5c55;text-decoration:none;font-weight:700">trackyourbucks.com</a> · <a href="${SITE}privacy.html" style="color:#8d8a83">Privacy</a>${unsub ? ` · <a href="${unsub}" style="color:#8d8a83">Unsubscribe from tips</a>` : ''}<br>Bengaluru, India</td></tr>
 </table></td></tr></table></body></html>`;
 }
 async function sendMail(env, to, subject, parts, opts = {}) {
@@ -157,18 +170,39 @@ const OPEN = SITE + '?source=email', OPEN_PRO = SITE + '?pay=1';
 const PRO_LIST = [['☁️ Cloud backup & sync', 'Restore everything on a new phone, automatically.'], ['🧠 Money Coach & health score', 'Personal tips from your own spending, every month.'], ['🎯 Savings goals & savings lock', 'Turn “Goa in May” into a simple monthly number.'],
   ['✨ Smart budget suggestions', 'Budgets worked out from what you really spend.'], ['🧾 Receipt scan, voice entry & statement import', 'Snap a bill, say it, or import your bank CSV.'], ['📊 Analytics & PDF reports', 'Any date range, trends and a report you can share.'], ['👨‍👩‍👧 Family sharing', 'Budget together with your household.']];
 const MAILS = {
-  welcome: n => ({ subject: 'Welcome to Track your Bucks 👋', parts: { pre: 'Three small steps to a calmer month.', title: `Welcome${n ? ', ' + esc(n) : ''}! 👋`, intro: 'We’re glad you’re here. Track your Bucks helps you plan your month, log every rupee in seconds and know exactly what you can spend today. Here’s how to get the most from it:',
-    items: [['1. Set your monthly income and budgets', 'Budget → Categories. Or tap “Suggest budget” to get a starting point.'], ['2. Log spends in 3 taps', 'Tap ＋, type the amount, pick a category. Repeat ones are just one tap under “Recent”.'], ['3. Check “Safe to spend today”', 'One number on Home tells you what you can spend and still finish the month on budget.'], ['🔔 Turn on reminders', 'Profile → Notifications: a daily nudge to log, and alerts before bills are due.']],
-    cta: 'Open Track your Bucks', ctaUrl: OPEN, outro: 'Stuck anywhere? Reply to this email — a real person reads every message.' } }),
-  tips: n => ({ subject: '3 habits that save ₹2,000 a month', parts: { pre: 'Small habits, big difference.', title: '3 habits that save ₹2,000 a month', intro: `Hi${n ? ' ' + esc(n) : ''}, here are three things people who stick with Track your Bucks do every week:`,
-    items: [['Log the small stuff', 'Chai, auto, snacks — these quietly add up to ₹3,000+ a month. Reports → Spending shows your “small spends” total.'], ['Look at the colours', 'Green is safe, yellow is careful, red means stop. Budget → Categories shows every one at a glance.'], ['Pay bills from the app', 'Rent, EMI and card dues sit in one list. Tap Pay, finish in your UPI app, and it’s logged for you.']],
-    cta: 'Check today’s number', ctaUrl: OPEN, outro: 'Tip: pull down on any screen to refresh, and long-press nothing — everything is one tap away.' } }),
-  pro: n => ({ subject: 'What Bucks Pro unlocks (₹49/month)', parts: { pre: 'Cloud backup, Money Coach, savings goals and more.', title: 'Get more out of every rupee with Bucks Pro', intro: `Hi${n ? ' ' + esc(n) : ''}, everything you use today stays free forever. Bucks Pro adds the tools that help you save more:`,
-    items: PRO_LIST, cta: 'See Pro plans', ctaUrl: OPEN_PRO, outro: '₹49 a month, or ₹399 a year (save 32%). Pay with any UPI app or card, cancel anytime, and get a full refund within 7 days if it isn’t for you.' } }),
-  trialEnd: n => ({ subject: 'Your Pro trial ends tomorrow', parts: { pre: 'Keep cloud backup, Money Coach and savings goals.', title: 'Your Pro trial ends tomorrow', intro: `Hi${n ? ' ' + esc(n) : ''}, your 7 days of Bucks Pro end tomorrow. Your data stays safe either way — but these will switch off:`,
-    items: PRO_LIST.slice(0, 5), cta: 'Keep Pro — ₹49/month', ctaUrl: OPEN_PRO, outro: 'Prefer to pay once? The yearly plan is ₹399 (about ₹33 a month).' } }),
-  spotlight: (n, i) => { const f = PRO_LIST[i % PRO_LIST.length]; return { subject: `Pro spotlight: ${f[0].replace(/^\S+\s/, '')}`, parts: { pre: f[1], title: f[0], intro: `Hi${n ? ' ' + esc(n) : ''}, ${f[1]} It’s one of the things Bucks Pro adds to Track your Bucks.`, items: PRO_LIST.filter((_, k) => k !== i % PRO_LIST.length).slice(0, 3), cta: 'Try Bucks Pro', ctaUrl: OPEN_PRO, outro: '₹49/month or ₹399/year · cancel anytime · 7-day refund.' } } },
+  welcome: n => ({ subject: 'Welcome to Track your Bucks 👋', parts: { kicker: 'Welcome', pre: 'Three small habits to a calmer month.', title: `Hi${n ? ' ' + esc(n) : ''}, let’s make this month calm.`,
+    intro: 'You’re set up. Three small habits and you’ll always know where your money stands:',
+    items: [['Plan once', 'Bills, daily spends and yearly costs — all in one plan.'], ['Log in 3 taps', 'Tap ＋ right after you pay. Swipe the logo when a bill is paid.'], ['Check one number', '“Safe to spend” tells you what’s left for today.']],
+    cta: 'Open Track your Bucks', ctaUrl: OPEN } }),
+  tips: n => ({ subject: '3 habits that save ₹2,000 a month', parts: { kicker: 'Money tips', pre: 'Small habits, big difference.', title: '3 habits that save ₹2,000 a month',
+    intro: `Hi${n ? ' ' + esc(n) : ''}, people who stick with Track your Bucks do these every week:`,
+    items: [['Log the small stuff', 'Chai, auto, snacks — they quietly add up to ₹3,000+ a month.'], ['Watch the colours', 'Green is safe, yellow careful, red means pause.'], ['Swipe bills paid', 'Rent, EMI and card dues — one swipe and it’s logged.']],
+    cta: 'Check today’s number', ctaUrl: OPEN } }),
+  pro: n => ({ subject: 'What Bucks Pro unlocks (₹49/month)', parts: { kicker: 'Bucks Pro', pre: 'Backup, Money Coach, goals and more.', title: 'More from every rupee',
+    intro: `Hi${n ? ' ' + esc(n) : ''}, everything you use today stays free. Pro adds:`, items: PRO_LIST.slice(0, 4),
+    cta: 'See Pro plans', ctaUrl: OPEN_PRO, outro: '₹49/month or ₹399/year · cancel anytime · 7-day refund.' } }),
+  trialEnd: n => ({ subject: 'Your Pro trial ends tomorrow', parts: { kicker: 'Heads up', pre: 'Your data stays safe either way.', title: 'Your Pro trial ends tomorrow',
+    intro: `Hi${n ? ' ' + esc(n) : ''}, your data stays safe — but these switch off unless you keep Pro:`, items: PRO_LIST.slice(0, 4),
+    cta: 'Keep Pro — ₹49/month', ctaUrl: OPEN_PRO, outro: 'Prefer to pay once? ₹399 a year — about ₹33 a month.' } }),
+  spotlight: (n, i) => { const f = PRO_LIST[i % PRO_LIST.length]; return { subject: `Pro spotlight: ${f[0].replace(/^\S+\s/, '')}`, parts: { kicker: 'Pro spotlight', pre: f[1], title: f[0],
+    intro: `Hi${n ? ' ' + esc(n) : ''}, ${f[1]} It’s one of the things Bucks Pro adds.`, items: PRO_LIST.filter((_, k) => k !== i % PRO_LIST.length).slice(0, 3),
+    cta: 'Try Bucks Pro', ctaUrl: OPEN_PRO, outro: '₹49/month or ₹399/year · cancel anytime · 7-day refund.' } } },
+  recap: (n, m, label, nextLabel) => { const mo = m.mon || {}, sp = +mo.spent || 0, inc = +mo.income || 0, sv = inc - sp;
+    return { subject: `Your ${label} in numbers`, parts: { kicker: 'Monthly recap', pre: `${money(m, sp)} spent${inc ? ' · ' + (sv >= 0 ? money(m, sv) + ' saved' : money(m, -sv) + ' over income') : ''}.`, title: `Your ${label} in numbers`,
+      intro: `Hi${n ? ' ' + esc(n) : ''}, here’s how ${label} went:`,
+      stats: [['Spent', money(m, sp)], ['Income', inc ? money(m, inc) : '—'], [sv >= 0 ? 'Saved' : 'Over', inc ? money(m, Math.abs(sv)) : '—', sv >= 0 ? '#16a34a' : '#dc2626']],
+      items: (mo.top || []).slice(0, 3).map(([nm, a]) => [esc(nm), money(m, a) + (sp ? ` · ${Math.round(a / sp * 100)}% of spending` : '')]),
+      cta: `Plan ${nextLabel}`, ctaUrl: OPEN, outro: 'Tip: the top category is usually the easiest one to trim by 10%.' } } },
 };
+const money = (m, v) => (m.sym || '₹') + Math.round(+v || 0).toLocaleString(m.grp === 'intl' ? 'en-US' : 'en-IN');
+const localNow = m => new Date(Date.now() + (Number.isFinite(+m.tz) ? +m.tz : 330) * 60000); // read with getUTC*
+const ymOf = d => d.toISOString().slice(0, 7);
+const monLabel = ym => new Date(ym + '-15T00:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
+/* push texts arrive translated from the phone; English is the fallback */
+const PT = { daily: 'Did you spend anything today? 📝', dailyB: 'Log it in 3 taps — keeps “Safe to spend” right.', dueTm: '@ is due tomorrow', dueTd: '@ is due today', dueB: 'Swipe to log it paid — takes a second.', many: '@ bills due soon', today: 'today', tomorrow: 'tomorrow',
+  week: 'Your week: @ spent 📊', under: '@ under budget. Tap for details.', over: '@ over budget. Tap for details.', month: 'New month, fresh start 🌱', monthB: '@ to spend wisely this month.',
+  catch: 'Quick catch-up? 👋', catchB: 'Just log the big ones — takes a minute.', first: 'Log your first spend ✍️', firstB: 'Tap + after your next payment — that’s it.', proEnd: 'Bucks Pro ends on @', proEndB: 'Renew to keep backup, Coach and goals.', pro: 'You’re Pro! 🎉', proB: 'Active till @. Thank you!' };
+const tx = (m, k, v) => String(((m && m.msg) || {})[k] || PT[k]).replace('@', () => v == null ? '' : v);
 async function member(env, uid) { return (await fs(env).get('members/' + uid)) || null }
 
 const FN = {
@@ -226,7 +260,13 @@ const FN = {
   },
   async sync(env, u, d) {
     const bills = (Array.isArray(d.bills) ? d.bills : []).slice(0, 40).map(b => ({ n: String(b.n || '').slice(0, 40), a: Math.round(+b.a || 0), d: String(b.d || '').slice(0, 10) })).filter(b => b.n && /^\d{4}-\d\d-\d\d$/.test(b.d));
-    const up = { remindOn: !!d.remindOn, remindAt: /^\d\d:\d\d$/.test(d.remindAt) ? d.remindAt : '21:00', billsOn: d.billsOn !== false, bills, lastLog: String(d.lastLog || '').slice(0, 10), proUntil: +d.proUntil || 0, autoRenew: !!d.autoRenew, syncedAt: Date.now() };
+    const num = v => Math.round(+v || 0), str = (v, n) => String(v == null ? '' : v).slice(0, n), msg = {};
+    if (d.msg && typeof d.msg === 'object') for (const k of Object.keys(PT)) if (typeof d.msg[k] === 'string' && d.msg[k].trim()) msg[k] = d.msg[k].slice(0, 160);
+    const wk = d.wk && /^\d{4}-\d\d-\d\d$/.test(d.wk.from) ? { from: d.wk.from, spent: num(d.wk.spent), budget: num(d.wk.budget) } : null;
+    const mon = d.mon && /^\d{4}-\d\d$/.test(d.mon.ym) ? { ym: d.mon.ym, spent: num(d.mon.spent), income: num(d.mon.income), top: (Array.isArray(d.mon.top) ? d.mon.top : []).slice(0, 3).map(x => [str(x && x[0], 30), num(x && x[1])]) } : null;
+    const tz = Math.max(-720, Math.min(840, num(d.tz)));
+    const up = { remindOn: !!d.remindOn, remindAt: /^\d\d:\d\d$/.test(d.remindAt) ? d.remindAt : '21:00', billsOn: d.billsOn !== false, bills, lastLog: String(d.lastLog || '').slice(0, 10), proUntil: +d.proUntil || 0, autoRenew: !!d.autoRenew, syncedAt: Date.now(),
+      notifOn: !!d.notifOn, lang: str(d.lang || 'en', 5), cur: str(d.cur || 'INR', 4), sym: str(d.sym || '₹', 6), grp: d.grp === 'intl' ? 'intl' : 'in', tz: d.tz == null ? 330 : tz, hasEntry: !!d.hasEntry, setupAt: num(d.setupAt), wk, mon, plan: num(d.plan), msg };
     if (!(await member(env, u.uid))) await fs(env).set('members/' + u.uid, { email: u.email, name: '', joined: Date.now(), unsub: false, sent: {}, ...up }); else await fs(env).merge('members/' + u.uid, up);
     return { ok: true };
   },
@@ -238,7 +278,7 @@ const FN = {
     await db.merge('members/' + u.uid, { lastSupport: Date.now() }).catch(() => {});
     const ok = await sendMail(env, env.SUPPORT_EMAIL || 'trackyourbuckssupport@gmail.com', `[Support] ${subj}`, { title: esc(subj), intro: `From <b>${esc(u.email || 'unknown')}</b> (user ${esc(u.uid.slice(0, 8))}…)`, items: [['Message', esc(msg).replace(/\n/g, '<br>')], ['App info', esc(String(d.meta || '').slice(0, 300))]], outro: 'Reply to this email to answer the user directly.' }, { replyTo: u.email || undefined, tag: 'support' });
     if (!ok) throw new Fail(502, 'Could not send right now — email trackyourbuckssupport@gmail.com instead');
-    if (u.email) await sendMail(env, u.email, 'We got your message 🙌', { pre: 'We usually reply within 2 working days.', title: 'Thanks — we got your message', intro: 'A real person from the Track your Bucks family will reply within 2 working days, usually sooner. Here’s what you sent:', items: [[esc(subj), esc(msg).replace(/\n/g, '<br>')]], outro: 'Want to add something? Just reply to this email.' }, { tag: 'support-ack' });
+    if (u.email) await sendMail(env, u.email, 'We got your message 🙌', { kicker: 'Support', pre: 'We reply within 2 working days, usually sooner.', title: 'Thanks — we got your message', intro: 'A real person will reply within 2 working days, usually sooner. Here’s what you sent:', items: [[esc(subj), esc(msg).replace(/\n/g, '<br>')]], outro: 'Want to add something? Just reply to this email.' }, { tag: 'support-ack' });
     return { ok: true };
   },
   async broadcast(env, u, d) {
@@ -266,35 +306,51 @@ async function webhook(env, req) {
     await fs(env).merge('entitlements/' + notes.uid, { autoRenew: false });
     const m = (await member(env, notes.uid)) || {}, to = m.email || notes.email;
     if (ev === 'subscription.halted') { await notifyUser(env, notes.uid, 'pay', 'Auto-renew payment failed', 'We couldn’t renew Bucks Pro automatically. Open Pro to pay again.', './?pay=1', 'pay');
-      await sendMail(env, to, 'Your Bucks Pro renewal didn’t go through', { title: 'We couldn’t renew Bucks Pro', intro: 'Your bank or UPI app declined the automatic payment. Pro stays on for a few days of grace, so nothing is lost.', items: [['What to do', 'Open Track your Bucks → Bucks Pro and pay once with any UPI app or card.']], cta: 'Renew Pro', ctaUrl: OPEN_PRO, outro: 'If money was taken but Pro didn’t renew, reply to this email with a screenshot and we’ll fix it.' }, { tag: 'renew-failed' }) }
-    if (ev === 'subscription.cancelled') await sendMail(env, to, 'Auto-renew is now off', { title: 'Auto-renew is off', intro: 'You won’t be charged again. You keep Bucks Pro until the end of the period you’ve paid for, and we’ll remind you before it ends.', cta: 'Open Track your Bucks', ctaUrl: OPEN, outro: 'Changed your mind? You can turn auto-renew back on from Profile → Bucks Pro.' }, { tag: 'cancelled' });
+      await sendMail(env, to, 'Your Bucks Pro renewal didn’t go through', { kicker: 'Payment', pre: 'Pro stays on for a few grace days.', title: 'We couldn’t renew Bucks Pro', intro: 'Your bank or UPI app declined the payment. Nothing is lost — Pro stays on for a few grace days.', items: [['Pay once from the app', 'Profile → Bucks Pro → any UPI app or card.']], cta: 'Renew Pro', ctaUrl: OPEN_PRO, outro: 'Money taken but Pro not renewed? Reply with a screenshot and we’ll fix it.' }, { tag: 'renew-failed' }) }
+    if (ev === 'subscription.cancelled') await sendMail(env, to, 'Auto-renew is now off', { kicker: 'Bucks Pro', pre: 'No more charges.', title: 'Auto-renew is off', intro: 'No more charges. Pro stays on till the end of your paid period — we’ll remind you before it ends.', cta: 'Open Track your Bucks', ctaUrl: OPEN, outro: 'Changed your mind? Turn it back on in Profile → Bucks Pro.' }, { tag: 'cancelled' });
   }
   return new Response('ok');
 }
 
 /* ---------- hourly job: reminders to log, bill alerts, the gentle email series ---------- */
 async function hourly(env) {
-  const db = fs(env), now = Date.now(), ist = new Date(now + 5.5 * 3600e3), hour = ist.getUTCHours(), today = ist.toISOString().slice(0, 10);
-  const tomorrow = new Date(now + 5.5 * 3600e3 + DAY).toISOString().slice(0, 10); let mails = 0; const MAX_MAILS = 80;
+  const db = fs(env), now = Date.now(); let mails = 0, pushes = 0; const MAX_MAILS = 80;
   const all = await db.list('members');
   for (const m of all) {
     const up = {}, sent = { ...(m.sent || {}) }; let touched = false; const pro = (+m.proUntil || 0) > now;
+    const L = localNow(m), hour = L.getUTCHours(), today = L.toISOString().slice(0, 10), dow = L.getUTCDay(), dom = L.getUTCDate(), ym = ymOf(L);
+    const tomorrow = new Date(L.getTime() + DAY).toISOString().slice(0, 10), on = m.notifOn !== false && (m.notifOn || m.remindOn || m.billsOn);
+    const P = async (k, kb, v, vb, url, tag) => { await push(env, m.id, tx(m, k, v), tx(m, kb, vb), url, tag); pushes++ };
     try {
-      /* 1. daily nudge to log, at the user's chosen hour, only if nothing was logged today */
-      if (m.remindOn && parseInt(m.remindAt || '21', 10) === hour && m.lastLog !== today && m.lastRemind !== today) {
-        await push(env, m.id, 'Did you spend anything today? 📝', 'Log it in 3 taps — it keeps “Safe to spend” right.', './?add=1', 'daily'); up.lastRemind = today }
-      /* 2. bills due today or tomorrow, at 9 am */
+      /* N6. day 1, 8 pm: set up but nothing logged yet */
+      if (hour === 20 && on && !m.hasEntry && +m.setupAt && now - m.setupAt < 1.5 * DAY && !sent.first) { await P('first', 'firstB', '', '', './?add=1', 'daily'); sent.first = now; touched = true; up.lastRemind = today }
+      /* N4. 8 pm after 3+ days without an entry (once per quiet spell) */
+      else if (hour === 20 && on && m.hasEntry && m.lastLog && (Date.parse(today) - Date.parse(m.lastLog)) / DAY >= 3 && sent.catch !== m.lastLog) { await P('catch', 'catchB', '', '', './?add=1', 'daily'); sent.catch = m.lastLog; touched = true; up.lastRemind = today }
+      /* P1. daily nudge at the user's chosen time, only if nothing was logged today */
+      if (m.remindOn && parseInt(m.remindAt || '21', 10) === hour && m.lastLog !== today && m.lastRemind !== today && up.lastRemind !== today) { await P('daily', 'dailyB', '', '', './?add=1', 'daily'); up.lastRemind = today }
+      /* P2–P4. bills due today or tomorrow, at 9 am */
       if (hour === 9 && m.billsOn !== false && (m.bills || []).length) {
         const due = m.bills.filter(b => (b.d === today || b.d === tomorrow) && !(m.billSent || {})[b.n + b.d]);
-        if (due.length) { const t = due.length === 1 ? `${due[0].n} ₹${due[0].a.toLocaleString('en-IN')} is due ${due[0].d === today ? 'today' : 'tomorrow'}` : `${due.length} bills due soon`;
-          const body = due.length === 1 ? 'Tap to pay with any UPI app and it’s logged for you.' : due.map(b => `${b.n} ₹${b.a.toLocaleString('en-IN')} (${b.d === today ? 'today' : 'tomorrow'})`).join(' · ');
-          await notifyUser(env, m.id, 'bill', '⏰ ' + t, body, './', 'bills'); const bs = {}; for (const [k, v] of Object.entries(m.billSent || {})) if (k.slice(-10) >= today) bs[k] = v; due.forEach(b => bs[b.n + b.d] = now); up.billSent = bs } }
-      /* 3. Pro ending soon (paid, auto-renew off), at 10 am */
+        if (due.length) { const w = b => b.d === today ? tx(m, 'today') : tx(m, 'tomorrow');
+          const t = due.length === 1 ? '⏰ ' + tx(m, due[0].d === today ? 'dueTd' : 'dueTm', `${due[0].n} ${money(m, due[0].a)}`) : '⏰ ' + tx(m, 'many', due.length);
+          const body = due.length === 1 ? tx(m, 'dueB') : due.map(b => `${b.n} ${money(m, b.a)} (${w(b)})`).join(' · ');
+          await notifyUser(env, m.id, 'bill', t, body, './', 'bills'); pushes++; const bs = {}; for (const [k, v] of Object.entries(m.billSent || {})) if (k.slice(-10) >= today) bs[k] = v; due.forEach(b => bs[b.n + b.d] = now); up.billSent = bs } }
+      /* N1. Sunday 7 pm: the week in one line */
+      if (dow === 0 && hour === 19 && on && m.wk && sent.week !== today) { const mon = new Date(L.getTime() - 6 * DAY).toISOString().slice(0, 10);
+        if (m.wk.from === mon && m.wk.spent > 0) { const d = m.wk.budget - m.wk.spent; await P('week', d >= 0 ? 'under' : 'over', money(m, m.wk.spent), money(m, Math.abs(d)), './?tab=budget', 'week') }
+        sent.week = today; touched = true }
+      /* N2. the 1st, 9 am: new month */
+      if (dom === 1 && hour === 9 && on && +m.plan > 0 && sent.month !== ym) { await P('month', 'monthB', '', money(m, m.plan), './', 'month'); sent.month = ym; touched = true }
+      /* P12. Pro ending soon (paid, auto-renew off), at 10 am */
       if (hour === 10 && pro && !m.autoRenew && m.proUntil - now < 3 * DAY && sent.expire !== m.proUntil) {
-        await notifyUser(env, m.id, 'pay', 'Bucks Pro ends on ' + fmt(m.proUntil), 'Renew to keep cloud backup, Money Coach and savings goals.', './?pay=1', 'pay');
-        if (m.email && mails < MAX_MAILS && await sendMail(env, m.email, 'Your Bucks Pro ends on ' + fmt(m.proUntil), { title: 'Bucks Pro ends on ' + fmt(m.proUntil), intro: 'Your data is always safe. Renew to keep these switched on:', items: PRO_LIST.slice(0, 4), cta: 'Renew Pro', ctaUrl: OPEN_PRO }, { tag: 'expiring' })) mails++;
+        await notifyUser(env, m.id, 'pay', tx(m, 'proEnd', fmt(m.proUntil)), tx(m, 'proEndB'), './?pay=1', 'pay'); pushes++;
+        if (m.email && mails < MAX_MAILS && await sendMail(env, m.email, 'Your Bucks Pro ends on ' + fmt(m.proUntil), { kicker: 'Heads up', pre: 'Your data is always safe.', title: 'Bucks Pro ends on ' + fmt(m.proUntil), intro: 'Renew to keep these switched on:', items: PRO_LIST.slice(0, 4), cta: 'Renew Pro', ctaUrl: OPEN_PRO }, { tag: 'expiring' })) mails++;
         sent.expire = m.proUntil; touched = true }
-      /* 4. the gentle email series (tips & offers; respects unsubscribe), at 11 am */
+      /* N3. the 1st, 10 am: last month in numbers (tips & offers list) */
+      if (dom === 1 && hour === 10 && m.email && !m.unsub && mails < MAX_MAILS && m.mon) { const prev = ymOf(new Date(Date.UTC(L.getUTCFullYear(), L.getUTCMonth() - 1, 15)));
+        if (m.mon.ym === prev && m.mon.spent > 0 && sent.recap !== prev) { const r = MAILS.recap(m.name, m, monLabel(prev), monLabel(ym));
+          if (await sendMail(env, m.email, r.subject, r.parts, { uid: m.id, promo: true, tag: 'recap' })) { mails++; sent.recap = prev; touched = true } } }
+      /* E2–E5. the gentle email series (tips & offers; respects unsubscribe), at 11 am */
       if (hour === 11 && m.email && !m.unsub && mails < MAX_MAILS) {
         const age = (now - (+m.joined || now)) / DAY; let k = null, mail = null;
         if (m.trialEnds && !pro && m.trialEnds - now > 0 && m.trialEnds - now < 1.6 * DAY && !sent.trialEnd) { k = 'trialEnd'; mail = MAILS.trialEnd(m.name) }
@@ -306,7 +362,7 @@ async function hourly(env) {
       if (touched) up.sent = sent; if (Object.keys(up).length) await db.merge('members/' + m.id, up);
     } catch (e) { console.log('member', m.id, e.message) }
   }
-  return { members: all.length, mails, hour };
+  return { members: all.length, mails, pushes };
 }
 async function unsubscribe(env, url) {
   const uid = url.searchParams.get('u') || '', sig = url.searchParams.get('s') || '';
@@ -318,10 +374,11 @@ async function unsubscribe(env, url) {
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(hourly(env).then(r => console.log('hourly', JSON.stringify(r))).catch(e => console.log('hourly failed', e.message))) },
   async fetch(req, env) {
-    const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'POST, OPTIONS', vary: 'origin' };
+    const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' };
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (url.pathname === '/unsub' && (req.method === 'GET' || req.method === 'POST')) return unsubscribe(env, url);
+    if (req.method === 'GET' && url.pathname === '/geo') return new Response(JSON.stringify({ country: (req.cf && req.cf.country) || '' }), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     if (req.method === 'GET' && url.pathname === '/') return new Response(JSON.stringify({ ok: true, app: 'Track your Bucks payments' }), { headers: { ...cors, 'content-type': 'application/json' } });
     try {
       if (req.method === 'POST' && url.pathname === '/webhook') return await webhook(env, req);
