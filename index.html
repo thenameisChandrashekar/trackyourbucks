@@ -1290,6 +1290,15 @@ body{overscroll-behavior-y:contain}
 .sgmode{float:right;display:inline-flex;gap:4px}.sgmode button{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--card);font-weight:700;text-transform:none;letter-spacing:0}.sgmode button.on{background:var(--text);color:var(--bg)}
 .sgsr{gap:10px;display:flex;width:100%;box-sizing:border-box}.sgsr input[type=checkbox]{width:20px;height:20px;accent-color:var(--text)}.sgex{width:90px;text-align:right;padding:6px 8px;border-radius:8px;border:1px solid var(--line,rgba(0,0,0,.15));background:var(--bg);color:var(--text)}
 .btn.danger{color:var(--z-danger,#e2574c)!important}
+
+/* v100: tab bar — no sliding line; the active tab gets a soft pill behind its icon and a bold label */
+#tabind{display:none!important}
+#tabbar button{font-weight:500;color:var(--sub);transition:color .25s,font-weight .25s}
+#tabbar button:not(#fab) svg{box-sizing:content-box;padding:3px 16px;border-radius:99px;opacity:.6;transition:background-color .35s cubic-bezier(.22,1,.36,1),opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+#tabbar button.on{font-weight:800;color:var(--text)!important;letter-spacing:-.1px}
+#tabbar button.on svg{opacity:1!important;color:var(--text)!important;fill:currentColor;background:color-mix(in srgb,var(--text) 10%,transparent);animation:tabPill .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tabPill{0%{background-color:transparent;transform:scale(.86)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#tabbar button.on svg{animation:none!important}}
 </style>
 </head>
 <body>
