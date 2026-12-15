@@ -11,6 +11,7 @@
           SUPPORT_EMAIL = trackyourbuckssupport@gmail.com, OWNER_EMAIL = the owner's Google sign-in email (can send update emails)
    Cron trigger: "30 * * * *" (every hour at :30 UTC = every hour on the hour in India) for reminders and the email series
    GET /geo → the visitor's country (from Cloudflare), used to pick the default currency
+   Voice entry: Settings → Bindings → Add → Workers AI, variable name AI. GET /stt says if it is on; POST /stt?lang=kn (a short WAV) → {text}. Audio is never stored.
    Endpoints: POST /fn/<name>  (proCheckout, proVerify, proCancelAutoRenew, referCode, referClaim, hello, sync, support, mailPrefs, broadcast, testPush)
               POST /webhook    (Razorpay webhook) · GET /unsub (one-click unsubscribe from tips & offers)                  */
 
@@ -371,6 +372,21 @@ async function unsubscribe(env, url) {
   return new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:-apple-system,Segoe UI,sans-serif;background:#f5f5f5;display:grid;place-items:center;min-height:90vh;margin:0"><div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;margin:16px;text-align:center"><img src="${SITE}icon-192.png" width="56" style="border-radius:14px"><h2>${ok ? 'You’re unsubscribed' : 'Link not valid'}</h2><p style="color:#555;line-height:1.6">${ok ? 'You won’t get tips & offers emails any more. Payment receipts and replies to your support messages will still reach you. You can turn tips back on in the app: Profile → Notifications.' : 'Please use the link from your latest email.'}</p><a href="${SITE}" style="color:#111;font-weight:700">Open Track your Bucks</a></div></body>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
+/* ---------- voice entry: speech to text for phones that can't do it themselves (Workers AI, free daily allowance) ---------- */
+const STT_LANG = { bnbd: 'bn', fil: 'tl' }, STT_OK = new Set(['en', 'hi', 'kn', 'ta', 'te', 'mr', 'bn', 'ml', 'gu', 'ne', 'si', 'ur', 'ar', 'es', 'fr', 'de', 'pt', 'id', 'ms', 'tl']), STT_MAX = 400000, sttHits = new Map();
+async function stt(env, req, url) {
+  if (!env.AI) throw new Fail(503, 'Voice service is off');
+  if (!ORIGINS.includes(req.headers.get('origin') || '')) throw new Fail(403, 'Not allowed');
+  const ip = req.headers.get('cf-connecting-ip') || '', now = Date.now(), h = (sttHits.get(ip) || []).filter(t => now - t < 60e3); if (h.length >= 12) throw new Fail(429, 'Too many tries. Wait a minute.');
+  h.push(now); if (sttHits.size > 5000) sttHits.clear(); sttHits.set(ip, h);
+  const q = url.searchParams.get('lang') || 'en', language = STT_LANG[q] || q; if (!STT_OK.has(language)) throw new Fail(400, 'Unknown language');
+  if (+(req.headers.get('content-length') || 0) > STT_MAX) throw new Fail(413, 'Recording too long');
+  const b = new Uint8Array(await req.arrayBuffer()); if (b.length < 2000 || b.length > STT_MAX || String.fromCharCode(...b.subarray(0, 4)) !== 'RIFF') throw new Fail(400, 'Bad recording');
+  let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language, task: 'transcribe', vad_filter: true, condition_on_previous_text: false });
+  return { text: String((r && r.text) || '').trim().slice(0, 300) };
+}
+
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(hourly(env).then(r => console.log('hourly', JSON.stringify(r))).catch(e => console.log('hourly failed', e.message))) },
   async fetch(req, env) {
@@ -380,7 +396,9 @@ export default {
     if (url.pathname === '/unsub' && (req.method === 'GET' || req.method === 'POST')) return unsubscribe(env, url);
     if (req.method === 'GET' && url.pathname === '/geo') return new Response(JSON.stringify({ country: (req.cf && req.cf.country) || '' }), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     if (req.method === 'GET' && url.pathname === '/') return new Response(JSON.stringify({ ok: true, app: 'Track your Bucks payments' }), { headers: { ...cors, 'content-type': 'application/json' } });
+    if (req.method === 'GET' && url.pathname === '/stt') return new Response(JSON.stringify({ ai: !!env.AI }), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     try {
+      if (req.method === 'POST' && url.pathname === '/stt') return new Response(JSON.stringify(await stt(env, req, url)), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
       if (req.method === 'POST' && url.pathname === '/webhook') return await webhook(env, req);
       const m = url.pathname.match(/^\/fn\/(\w+)$/); if (req.method !== 'POST' || !m || !FN[m[1]]) throw new Fail(404, 'Not found');
       const user = await verifyIdToken((req.headers.get('authorization') || '').replace(/^Bearer /, ''), env.FB_PROJECT_ID);
