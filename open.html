@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Track your Bucks</title>
+<script>
+/* Second way out of the Instagram / Threads browser on iPhone: they honour a page refresh that is there while the page loads.
+   The address comes in the # part and is only used if it points to this same site. */
+(function(){var m=/^#(instagram|barcelona)=(.+)$/.exec(location.hash);if(!m)return;
+try{var u=new URL(decodeURIComponent(m[2]));if(u.origin!==location.origin)return;
+document.write('<meta http-equiv="refresh" content="0;url='+m[1]+'://extbrowser/?url='+encodeURIComponent(u.href).replace(/'/g,'%27')+'">')}catch(e){}})();
+</script>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;font:17px/1.45 -apple-system,system-ui,sans-serif;background:#f5f5f5;color:#111}img{width:72px;height:72px;border-radius:18px}h1{font-size:22px;margin:6px 0 0}p{margin:0;max-width:320px;color:#555}a{margin-top:10px;background:#111;color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:999px}</style>
+</head>
+<body>
+<img src="icon-192.png" alt="">
+<h1>Opening your browser…</h1>
+<p>Still here? Tap the ••• menu at the top and choose to open in your browser.</p>
+<a href="./">Continue here</a>
+</body>
+</html>
