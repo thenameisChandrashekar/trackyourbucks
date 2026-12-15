@@ -1313,8 +1313,9 @@ body{overscroll-behavior-y:contain}
 #vc button:focus-visible,#vc select:focus-visible{outline:3px solid #7CC4A0;outline-offset:3px}
 .tybv-in{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 22px calc(env(safe-area-inset-bottom) + 22px)}
 .tybv-top{display:flex;align-items:center;gap:10px;flex:none}.tybv-st{flex:1;min-width:0;font-size:17px;font-weight:600;color:#C9C9C5}
-.tybv-lang{display:flex;align-items:center;gap:6px;background:#1C1C1C;border-radius:99px;padding:0 14px;height:46px;font-size:15px}
-#vc .tybv-lang select{background:none;color:#fff;border:0;font-size:15px;font-weight:600;height:46px;max-width:112px;width:auto;min-width:0;padding:0;-webkit-appearance:none;appearance:none}.tybv-lang option{color:#111;background:#fff}
+#vc .tybv-lang{display:flex;align-items:center;gap:7px;background:#16241D;border:1.5px solid #3F6B56;border-radius:99px;padding:0 14px;height:46px;font-size:15px;max-width:58vw}.tybv-lang b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tybv-lang i{font-style:normal;color:#7CC4A0;font-size:13px}
+#vc.pick .tybv-art{display:none}.tybv-langs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 0}#vc .tybv-langs button{min-height:56px;padding:8px 10px;border-radius:18px;background:#161616;font-size:17px;font-weight:600;overflow-wrap:anywhere}#vc .tybv-langs .on{background:#7CC4A0;color:#0B0B0B}
+.tybv-code{font:500 11.5px/1.3 system-ui,sans-serif;color:#7E7E7A;direction:ltr}
 #vc .tybv-x{width:46px;height:46px;border-radius:50%;background:#1C1C1C;display:grid;place-items:center;flex:none}
 .tybv-art{position:relative;flex:none;width:min(390px,100vw,47dvh);aspect-ratio:1;margin:0}.tybv-art canvas{position:absolute;inset:0;width:100%;height:100%}
 .tybv-in .tybv-art{align-self:center}
@@ -4843,25 +4844,54 @@ const VC_MIC=s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"
 const canVoice=d=>!!d&&!d.id&&(d.type==='expense'||d.type==='income')&&curWho(d)==='me'&&!d.upi;
 const vcMicBtn=()=>`<button class="vcmic" onclick="A.voice()" aria-label="Voice entry">${VC_MIC(26)}${isPro()?'':'<em>PRO</em>'}</button>`;
 function vcOpen(){let el=$('#vc');if(!el){el=document.createElement('div');el.id='vc';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Voice entry');
-    el.innerHTML=`<div class="tybv-in"><div class="tybv-top"><span class="tybv-st" role="status"></span><label class="tybv-lang"><span aria-hidden="true">🌐</span><select aria-label="Language" onchange="vcSetLang(this.value)"></select></label><button class="tybv-x" aria-label="Close" onclick="vcClose()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    el.innerHTML=`<div class="tybv-in"><div class="tybv-top"><span class="tybv-st" role="status"></span><button class="tybv-lang" aria-label="Language" onclick="vcPick()"><span aria-hidden="true">🌐</span><b></b><i aria-hidden="true">▾</i></button><button class="tybv-x" aria-label="Close" onclick="vcClose()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
     <div class="tybv-art"><canvas width="780" height="780" aria-hidden="true"></canvas><div class="tybv-mid"></div></div><div class="tybv-body"></div></div>`;document.body.appendChild(el)}
-  el.querySelector('select').innerHTML=LANGS.map(([k,l])=>`<option value="${k}" ${vcLang()===k?'selected':''}>${l.split(' (')[0]}</option>`).join('');
+  vcPill();vcProbe();
   Object.assign(VC,{heard:'',o:null,cm:0,ga:0,wa:0,lv:0});VC.calm=matchMedia('(prefers-reduced-motion: reduce)').matches;el.classList.add('on');document.body.classList.add('tybv-on');if(!VC.raf){VC.last=performance.now();VC.raf=requestAnimationFrame(vcLoop)}}
 function vcClose(){vcStopRec();clearTimeout(VC.t1);const el=$('#vc');if(el)el.classList.remove('on');document.body.classList.remove('tybv-on');cancelAnimationFrame(VC.raf);VC.raf=0;VC.st='';const m=$('.vcmic');if(m)m.focus({preventScroll:true})}
-function vcSetLang(v){prefs.vlang=v;savePrefs();if(VC.st==='listen'||VC.st==='miss')vcListen()}
-function vcStopRec(){const r=VC.rec;VC.rec=null;clearTimeout(VC.t2);if(r){r.onresult=r.onerror=r.onend=r.onspeechstart=null;try{r.abort()}catch(e){}}}
-function vcListen(retry){if(VC.st==='saved'||!draft){A.add(VC.base==='income'?{type:'income'}:{});}
-  vcStopRec();clearTimeout(VC.t1);VC.base=draft?draft.type:'expense';VC.heard='';VC.alts=[];VC.o=null;vcShow('listen');
-  const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return vcMiss('nosup');
-  const r=new R(),l=vcLang();VC.rec=r;r.lang=retry||vcLocale(l);r.interimResults=true;r.continuous=false;r.maxAlternatives=3;let err='';
+const vcLName=l=>((LANGS.find(x=>x[0]===l)||LANGS[0])[1]).split(' (')[0];
+function vcPill(){const b=$('#vc .tybv-lang b');if(b)b.textContent=vcLName(vcLang())}
+function vcPick(){vcStopRec();clearTimeout(VC.t1);vcShow('pick')}
+function vcSetLang(v){prefs.vlang=v;savePrefs();vcPill();vcListen()}
+/* stop listening; the phone needs a moment before the next session, or iPhones go silent */
+function vcStopRec(){const r=VC.rec;VC.rec=null;clearTimeout(VC.t2);if(!r)return;if(r.cloud){r.stop();return}VC.busy=Date.now();r.onresult=r.onerror=r.onspeechstart=r.onstart=null;r.onend=()=>{VC.busy=0};try{r.abort()}catch(e){VC.busy=0}}
+/* is the backup speech service switched on? (Cloudflare Worker, /stt) */
+async function vcProbe(){if(VC.cloud!=null||!window.PAY_SERVER)return;VC.cloud=false;try{const j=await(await fetch(PAY_SERVER.replace(/\/$/,'')+'/stt')).json();VC.cloud=!!j.ai}catch(e){VC.cloud=null}}
+function vcListen(retry,again){if(VC.st==='saved'||!draft){A.add(VC.base==='income'?{type:'income'}:{});}
+  vcStopRec();clearTimeout(VC.t1);VC.base=draft?draft.type:'expense';VC.heard='';VC.alts=[];VC.o=null;VC.code='';vcShow('listen');const l=vcLang();
+  if(VC.busy&&Date.now()-VC.busy<700){VC.t1=setTimeout(()=>{VC.busy=0;vcListen(retry,again)},350);return}
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R||(prefs.vcNo||{})[l]){if(VC.cloud)return vcCloudListen(l);if(!R)return vcMiss('nosup')}
+  const r=new R();VC.rec=r;r.lang=retry||vcLocale(l);r.interimResults=true;r.continuous=false;r.maxAlternatives=3;let err='',started=false;
   const idle=ms=>{clearTimeout(VC.t2);VC.t2=setTimeout(()=>{if(VC.rec!==r)return;try{r.stop()}catch(e){}VC.t2=setTimeout(()=>{if(VC.rec===r)done()},1500)},ms)};
-  const done=()=>{if(VC.rec!==r)return;VC.rec=null;clearTimeout(VC.t2);try{r.onend=r.onerror=r.onresult=null;r.abort()}catch(e){}if(VC.heard)vcThink();else vcMiss(err||'silent')};
-  r.onspeechstart=()=>{VC.bump=1};
-  r.onresult=e=>{let out='';const alts=[];for(let i=0;i<e.results.length;i++){const x=(e.results[i][0].transcript||'').trim();if(!x)continue;out=x.toLowerCase().startsWith(out.toLowerCase())?x:out+' '+x;if(e.results.length===1)for(let k=1;k<e.results[i].length;k++)alts.push(e.results[i][k].transcript)}
+  const free=()=>{VC.rec=null;clearTimeout(VC.t2);VC.busy=0;r.onend=r.onerror=r.onresult=null;try{r.abort()}catch(e){}};
+  const done=()=>{if(VC.rec!==r)return;free();if(VC.heard)vcThink();else vcMiss(err||'silent')};
+  /* this phone can't listen in this language: use the backup service, and go straight to it next time */
+  const noLang=()=>{if(VC.cloud){prefs.vcNo={...(prefs.vcNo||{}),[l]:1};savePrefs();vcCloudListen(l)}else vcMiss('lang')};
+  r.onstart=()=>{started=true;VC.micOk=true};r.onspeechstart=()=>{VC.bump=1};
+  r.onresult=e=>{started=true;let out='';const alts=[];for(let i=0;i<e.results.length;i++){const x=(e.results[i][0].transcript||'').trim();if(!x)continue;out=x.toLowerCase().startsWith(out.toLowerCase())?x:out+' '+x;if(e.results.length===1)for(let k=1;k<e.results[i].length;k++)alts.push(e.results[i][k].transcript)}
     if(out&&out!==VC.heard){VC.heard=out;VC.alts=alts;VC.bump=1;const h=$('#vcHeard');if(h){h.textContent='“'+out+'”';h.classList.add('on')}}idle(e.results[e.results.length-1].isFinal?700:2400)};
-  r.onerror=e=>{err={'not-allowed':'mic','service-not-allowed':'mic','audio-capture':'mic',network:'net','language-not-supported':'lang'}[e.error]||'';
-    if(err==='lang'&&!retry&&r.lang.includes('-')){VC.rec=null;r.onend=null;return vcListen(r.lang.split('-')[0])}};
-  r.onend=done;idle(9000);try{r.start()}catch(e){done()}}
+  r.onerror=e=>{if(VC.rec!==r)return;const k=e.error;VC.code=r.lang+' · '+k;
+    if(k==='aborted'&&!again){free();VC.t1=setTimeout(()=>vcListen(retry,1),400);return}
+    /* Safari says "service-not-allowed" when it has no speech service for the language */
+    if(k==='language-not-supported'||(k==='service-not-allowed'&&(l!=='en'||VC.micOk))||(k==='not-allowed'&&VC.micOk&&!started&&l!=='en')){free();if(!retry&&k==='language-not-supported'&&r.lang.includes('-'))return vcListen(r.lang.split('-')[0]);return noLang()}
+    err={'not-allowed':'mic','service-not-allowed':'mic','audio-capture':'mic',network:'net'}[k]||''};
+  r.onend=done;idle(9000);try{r.start()}catch(e){VC.code=r.lang+' · '+(e.name||'start');if(!again){free();VC.t1=setTimeout(()=>vcListen(retry,1),400)}else done()}}
+/* backup: record a few seconds, stop when the person stops talking, send it once to be turned into text. Nothing is kept. */
+async function vcCloudListen(l){const me={cloud:true,on:true,stop(){me.on=false;try{me.node&&(me.node.onaudioprocess=null,me.node.disconnect())}catch(e){}try{me.src&&me.src.disconnect()}catch(e){}try{me.ms&&me.ms.getTracks().forEach(t=>t.stop())}catch(e){}try{me.ac&&me.ac.state!=='closed'&&me.ac.close()}catch(e){}}};VC.rec=me;VC.code=l+' · cloud';
+  try{me.ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){if(VC.rec===me){VC.rec=null;VC.code+=' '+(e.name||'');vcMiss('mic')}return}
+  if(VC.rec!==me){me.stop();return}VC.micOk=true;const AC=window.AudioContext||window.webkitAudioContext,ac=me.ac=new AC();try{await ac.resume()}catch(e){}
+  const buf=[];let n=0,floor=.006,talk=0,quiet=0;const step=2048/ac.sampleRate;me.src=ac.createMediaStreamSource(me.ms);const node=me.node=ac.createScriptProcessor(2048,1,1);
+  me.finish=async()=>{if(VC.rec!==me||!me.on)return;const rate=ac.sampleRate;me.stop();if(talk<.2){VC.rec=null;return vcMiss('silent')}VC.heard='';vcShow('think');
+    try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000),res=await fetch(PAY_SERVER.replace(/\/$/,'')+'/stt?lang='+encodeURIComponent(l),{method:'POST',headers:{'content-type':'audio/wav'},body:vcWav(buf,n,rate),signal:c.signal});clearTimeout(tm);const j=await res.json().catch(()=>({}));
+      if(VC.rec!==me)return;VC.rec=null;if(!res.ok){VC.code+=' '+res.status;return vcMiss('net')}VC.heard=String(j.text||'').trim();if(!VC.heard)return vcMiss('silent');vcThink()}catch(e){if(VC.rec===me){VC.rec=null;VC.code+=' '+(e.name||'');vcMiss('net')}}};
+  node.onaudioprocess=e=>{if(!me.on)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));buf.push(d);n+=d.length;let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];const v=Math.sqrt(q/d.length),loud=v>Math.max(.012,floor*2.8);
+    if(loud){talk+=step;quiet=0;VC.bump=Math.max(VC.bump,Math.min(1,.35+v*7))}else{quiet+=step;floor=floor*.95+v*.05}const t=n/ac.sampleRate;if((talk>.35&&quiet>1.15)||t>10||(talk<.2&&t>7))me.finish()};
+  me.src.connect(node);node.connect(ac.destination)}
+/* 16 kHz mono WAV: every phone can make it */
+function vcWav(buf,n,rate){const all=new Float32Array(n);let o=0;buf.forEach(b=>{all.set(b,o);o+=b.length});const k=rate/16000,m=Math.floor(n/k),dv=new DataView(new ArrayBuffer(44+m*2)),w=(p,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(p+i,s.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,36+m*2,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,m*2,true);
+  for(let i=0;i<m;i++){const a=Math.floor(i*k),b=Math.max(a+1,Math.floor((i+1)*k));let q=0;for(let j=a;j<b&&j<n;j++)q+=all[j];dv.setInt16(44+i*2,Math.max(-1,Math.min(1,q/(b-a)))*32767,true)}return dv.buffer}
 function vcThink(){vcShow('think');clearTimeout(VC.t1);VC.t1=setTimeout(()=>{const l=vcLang();let o=parseVoice(VC.heard,l,VC.base);if(!o.amt)for(const a of VC.alts||[]){const q=parseVoice(a,l,VC.base);if(q.amt){o=q;VC.heard=a;break}}
   if(!(+o.amt>0))return vcMiss('noamt');VC.o=o;if(o.type==='transfer'){vcApply();vcClose();return}vcShow('done');try{haptic&&haptic(12)}catch(e){}},VC.calm?150:650)}
 function vcMiss(k){VC.why=k;vcShow('miss')}
@@ -4873,10 +4903,11 @@ function vcSave(){vcApply();const n=S.txns.length;VC.cap=[];draft.viaVoice=1;try
   if(S.txns.length>n){const t=S.txns[S.txns.length-1],s=vcSafe();VC.tx=t;VC.safe=s;VC.part=s&&s.limit>0?Math.max(0,Math.min(1,s.safe/s.limit)):s?0:1;VC.warn=(msgs.filter(m=>m[1]).pop()||[])[0]||'';VC.saidType=t.type;vcShow('saved')}
   else{vcClose();if(draft)delete draft.viaVoice;const m=msgs.pop();if(m)toast(m[0],m[1])}}
 function vcShow(st){VC.st=st;const el=$('#vc');if(!el)return;const o=VC.o||{},q=s=>el.querySelector(s),mid=q('.tybv-mid'),b=q('.tybv-body'),l=vcLang(),b1=(t,f)=>`<button class="tybv-b1" onclick="${f}">${t}</button>`,b2=(t,f)=>`<button class="tybv-b2" onclick="${f}">${t}</button>`;
-  q('.tybv-lang').style.display=st==='listen'||st==='miss'?'':'none';q('.tybv-st').textContent={listen:'Listening…',think:'Filling it in…',done:'Check and save',saved:'Done',miss:'Voice entry'}[st];
+  q('.tybv-lang').style.display=st==='listen'||st==='miss'?'':'none';q('.tybv-st').textContent={listen:'Listening…',think:'Filling it in…',done:'Check and save',saved:'Done',miss:'Voice entry',pick:'Language'}[st];
   if(st==='listen'||st==='think'||st==='miss')mid.innerHTML=`<div class="tybv-logo">${TYB_MARK(104)}</div>`;
   if(st==='listen')b.innerHTML=`<p class="tybv-heard" id="vcHeard">Speak now</p><div class="tybv-foot"><small>Try saying</small><div class="tybv-hint">“${esc(vcHint(l))}”</div><button class="tybv-mic" aria-label="Done" onclick="vcFinish()">${VC_MIC(30)}</button></div>`;
-  if(st==='think')b.innerHTML=`<p class="tybv-heard on">“${esc(VC.heard)}”</p>`;
+  if(st==='think')b.innerHTML=VC.heard?`<p class="tybv-heard on">“${esc(VC.heard)}”</p>`:'';
+  el.classList.toggle('pick',st==='pick');if(st==='pick'){b.innerHTML=`<div class="tybv-langs">${LANGS.map(([k])=>`<button class="${k===l?'on':''}" lang="${k==='bnbd'?'bn':k}" onclick="vcSetLang('${k}')">${vcLName(k)}</button>`).join('')}</div>`;const c=b.querySelector('.on');if(c)c.scrollIntoView({block:'nearest'})}
   if(st==='done'){const c=o.catId&&cat(o.catId),a=S.accounts.find(x=>x.id===(o.accId||(draft&&draft.accId))),inc=o.type==='income';
     mid.innerHTML=`<div class="tybv-amt"><small>${inc?'Income':'Expense'}</small><b>${esc(vcMoney(+o.amt))}</b></div>`;
     b.innerHTML=`<div class="tybv-said"><small>You said</small><span>“${esc(VC.heard)}”</span></div><div class="tybv-cards ${inc?'one':''}">${inc?'':`<button onclick="vcEdit('cat')" class="${c?'':'need'}"><small>Category</small><b>${c?esc(c.name):'Choose category'}</b></button>`}<button onclick="vcEdit('acc:accId')"><small>${inc?'Received in':'Paid from'}</small><b>${a?esc(a.name):'Choose account'}</b></button></div>
@@ -4885,10 +4916,10 @@ function vcShow(st){VC.st=st;const el=$('#vc');if(!el)return;const o=VC.o||{},q=
     mid.innerHTML=s?`<div class="tybv-amt ${over?'over':'safe'}"><small>${over?'Over today’s limit':'Safe to spend today'}</small><b>${esc(inr(Math.abs(s.safe)))}</b></div>`:`<div class="tybv-amt safe"><svg width="92" height="92" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg></div>`;
     b.innerHTML=`<p class="tybv-heard on">✓ ${esc(vcMoney(t.amount))}</p><p class="tybv-sub">${t.type==='expense'?`<span>${esc(cat(t.catId).name)}</span> · `:''}<span>${esc(acc(t.accId).name)}</span></p>${VC.warn?`<p class="tybv-warn">${esc(VC.warn)}</p>`:''}<div class="tybv-foot">${b1('Say another','vcListen()')}<button class="tybv-b3" onclick="vcClose()">Done</button></div>`}
   if(st==='miss'){const M={noamt:['I didn’t hear an amount','Say the amount and what it was for.'],silent:['I didn’t hear anything','Speak close to your phone and try again.'],mic:['Microphone is blocked','Allow the microphone in your browser settings and try again.'],net:['Voice needs the internet','Check your connection and try again.'],lang:['This language isn’t available on your phone','Pick another language above.'],nosup:['Voice entry isn’t supported in this browser','Open this page in Chrome or Safari.']}[VC.why];
-    b.innerHTML=`<p class="tybv-heard on sm">${M[0]}</p>${VC.heard&&VC.why==='noamt'?`<p class="tybv-sub">“${esc(VC.heard)}”</p>`:''}<p class="tybv-sub"><span>${M[1]}</span></p>${VC.why==='noamt'||VC.why==='silent'?`<div class="tybv-hint">“${esc(vcHint(l))}”</div>`:''}<div class="tybv-foot">${VC.why==='nosup'?'':b1('Try again','vcListen()')}<button class="tybv-b3" onclick="vcClose()">Type it instead</button></div>`}
+    b.innerHTML=`<p class="tybv-heard on sm">${M[0]}</p>${VC.heard&&VC.why==='noamt'?`<p class="tybv-sub">“${esc(VC.heard)}”</p>`:''}<p class="tybv-sub"><span>${M[1]}</span></p>${VC.why==='noamt'||VC.why==='silent'?`<div class="tybv-hint">“${esc(vcHint(l))}”</div>`:''}<div class="tybv-foot">${VC.why==='nosup'?'':VC.why==='lang'?b1('Language','vcPick()'):b1('Try again','vcListen()')}<button class="tybv-b3" onclick="vcClose()">Type it instead</button>${VC.code?`<em class="tybv-code">${esc(VC.code)}</em>`:''}</div>`}
   const amt=mid.querySelector('.tybv-amt b');if(amt){let f=68;amt.style.fontSize=f+'px';const W=mid.clientWidth,w=W*.5,sm=mid.querySelector('small');if(sm){sm.style.maxWidth=Math.round(W*.46)+'px';sm.style.fontSize=Math.max(11.5,Math.min(15,W/26))+'px'}while(amt.offsetWidth>w&&f>13){f-=2;amt.style.fontSize=f+'px'}}
   if(!b.contains(document.activeElement)){const f=b.querySelector('.tybv-b1,.tybv-mic');if(f)f.focus({preventScroll:true})}}
-function vcFinish(){const r=VC.rec;if(!r)return;if(VC.heard){vcStopRec();vcThink()}else{try{r.stop()}catch(e){}}}
+function vcFinish(){const r=VC.rec;if(!r)return;if(r.cloud){r.finish&&r.finish();return}if(VC.heard){vcStopRec();vcThink()}else{try{r.stop()}catch(e){}}}
 function vcLoop(now){if(!$('#vc')||!$('#vc').classList.contains('on')){VC.raf=0;return}VC.raf=requestAnimationFrame(vcLoop);const dt=Math.min(.05,(now-VC.last)/1000);VC.last=now;const t=now/1000,e=(a,b,k)=>a+(b-a)*k;
   VC.bump=Math.max(0,VC.bump-dt*.9);const talk=VC.st==='listen'?VC.bump:0;VC.lv=e(VC.lv,talk>.02?.18+talk*(.35+.5*Math.abs(Math.sin(t*7.1)*Math.sin(t*2.9+1))):VC.st==='think'?.5:.16,.13);
   VC.ph+=dt*(VC.calm?.15:1)*(VC.st==='think'?3.4:.75+VC.lv*1.1);const s=VC.st;VC.cm=e(VC.cm,s==='done'||s==='saved'?1:0,.09);VC.ga=e(VC.ga,s==='saved'?1:0,.07);VC.wa=e(VC.wa,s==='miss'?1:s==='saved'&&VC.safe&&VC.safe.safe<0?1:0,.1);
