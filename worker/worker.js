@@ -374,6 +374,8 @@ async function unsubscribe(env, url) {
 
 /* ---------- voice entry: speech to text for phones that can't do it themselves (Workers AI, free daily allowance) ---------- */
 const STT_LANG = { bnbd: 'bn', fil: 'tl' }, STT_OK = new Set(['en', 'hi', 'kn', 'ta', 'te', 'mr', 'bn', 'ml', 'gu', 'ne', 'si', 'ur', 'ar', 'es', 'fr', 'de', 'pt', 'id', 'ms', 'tl']), STT_MAX = 400000, sttHits = new Map();
+/* a few correctly spelled examples keep Whisper in the right script */
+const STT_HINT = {"kn": "ಆಟೋಗೆ ಏಳುನೂರ ಎಂಬತ್ತೈದು ರೂಪಾಯಿ. ಊಟಕ್ಕೆ ನೂರ ಮೂವತ್ತು ರೂಪಾಯಿ. ತರಕಾರಿಗೆ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ. ಪೆಟ್ರೋಲ್‌ಗೆ ಐನೂರ ಅರವತ್ತು ರೂಪಾಯಿ. ಆಟೋಗೆ ನಲವತ್ತೈದು ರೂಪಾಯಿ.", "ta": "ஆட்டோவுக்கு எழுநூற்று எண்பத்து ஐந்து ரூபாய். சாப்பாட்டுக்கு நூற்று முப்பது ரூபாய். காய்கறிக்கு இருநூற்று ஐம்பது ரூபாய். பெட்ரோலுக்கு ஐநூற்று அறுபது ரூபாய். ஆட்டோவுக்கு நாற்பத்து ஐந்து ரூபாய்.", "te": "ఆటోకి ఏడు వందల ఎనభై ఐదు రూపాయలు. భోజనానికి నూట ముప్పై రూపాయలు. కూరగాయలకు రెండు వందల యాభై రూపాయలు. పెట్రోల్‌కి ఐదు వందల అరవై రూపాయలు. ఆటోకి నలభై ఐదు రూపాయలు.", "mr": "रिक्षासाठी सातशे पंचाऐंशी रुपये. चहासाठी एकशे तीस रुपये. भाजीला दोनशे पन्नास रुपये. पेट्रोलला पाचशे साठ रुपये. रिक्षासाठी पंचेचाळीस रुपये.", "bn": "অটোর জন্য সাতশো পঁচাশি টাকা. খাবারের জন্য একশো ত্রিশ টাকা. সবজির জন্য দুশো পঞ্চাশ টাকা. পেট্রোলের জন্য পাঁচশো ষাট টাকা. অটোর জন্য পঁয়তাল্লিশ টাকা.", "gu": "ઓટોના સાત સો પંચ્યાસી રૂપિયા. ચાના એક સો ત્રીસ રૂપિયા. શાકભાજીના બસો પચાસ રૂપિયા. પેટ્રોલના પાંચ સો સાંઠ રૂપિયા. ઓટોના પિસ્તાલીસ રૂપિયા.", "ml": "ഓട്ടോയ്ക്ക് എഴുന്നൂറ്റി എൺപത്തി അഞ്ചു രൂപ. ഭക്ഷണത്തിന് നൂറ്റി മുപ്പത് രൂപ. പച്ചക്കറിക്ക് ഇരുനൂറ്റമ്പത് രൂപ. പെട്രോളിന് അഞ്ഞൂറ്റി അറുപത് രൂപ. ഓട്ടോയ്ക്ക് നാല്പത്തിയഞ്ച് രൂപ."};
 async function stt(env, req, url) {
   if (!env.AI) throw new Fail(503, 'Voice service is off');
   if (!ORIGINS.includes(req.headers.get('origin') || '')) throw new Fail(403, 'Not allowed');
@@ -383,7 +385,8 @@ async function stt(env, req, url) {
   if (+(req.headers.get('content-length') || 0) > STT_MAX) throw new Fail(413, 'Recording too long');
   const b = new Uint8Array(await req.arrayBuffer()); if (b.length < 2000 || b.length > STT_MAX || String.fromCharCode(...b.subarray(0, 4)) !== 'RIFF') throw new Fail(400, 'Bad recording');
   let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-  const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language, task: 'transcribe', vad_filter: true, condition_on_previous_text: false });
+  const ask = () => env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language, task: 'transcribe', vad_filter: true, condition_on_previous_text: false, ...(STT_HINT[language] ? { initial_prompt: STT_HINT[language] } : {}) });
+  let r; try { r = await ask() } catch (e) { console.log('stt', language, String(e && e.message).slice(0, 200)); await new Promise(f => setTimeout(f, 300)); try { r = await ask() } catch (e2) { throw new Fail(503, 'Voice service is busy') } }
   return { text: String((r && r.text) || '').trim().slice(0, 300) };
 }
 
