@@ -373,7 +373,9 @@ async function unsubscribe(env, url) {
 }
 
 /* ---------- voice entry: speech to text for phones that can't do it themselves (Workers AI, free daily allowance) ---------- */
-const STT_LANG = { bnbd: 'bn', fil: 'tl' }, STT_OK = new Set(['en', 'hi', 'kn', 'ta', 'te', 'mr', 'bn', 'ml', 'gu', 'ne', 'si', 'ur', 'ar', 'es', 'fr', 'de', 'pt', 'id', 'ms', 'tl']), STT_MAX = 400000, sttHits = new Map();
+const STT_LANG = { bnbd: 'bn', fil: 'tl' }, STT_OK = new Set(['en', 'hi', 'kn', 'ta', 'te', 'mr', 'bn', 'ml', 'gu', 'ne', 'si', 'ur', 'ar', 'es', 'fr', 'de', 'pt', 'id', 'ms', 'tl']), STT_MAX = 400000, sttHits = new Map(), STT_NOVA = new Set(['kn', 'ta', 'te', 'ml', 'mr', 'bn', 'gu']);
+/* a few correctly spelled examples help Whisper stay in the right script */
+const STT_HINT = {"ta": "ஆட்டோவுக்கு எழுநூற்று எண்பத்து ஐந்து ரூபாய். சாப்பாட்டுக்கு நூற்று முப்பது ரூபாய். காய்கறிக்கு இருநூற்று ஐம்பது ரூபாய். பெட்ரோலுக்கு ஐநூற்று அறுபது ரூபாய். ஆட்டோவுக்கு நாற்பத்து ஐந்து ரூபாய்.", "te": "ఆటోకి ఏడు వందల ఎనభై ఐదు రూపాయలు. భోజనానికి నూట ముప్పై రూపాయలు. కూరగాయలకు రెండు వందల యాభై రూపాయలు. పెట్రోల్‌కి ఐదు వందల అరవై రూపాయలు. ఆటోకి నలభై ఐదు రూపాయలు."};
 async function stt(env, req, url) {
   if (!env.AI) throw new Fail(503, 'Voice service is off');
   if (!ORIGINS.includes(req.headers.get('origin') || '')) throw new Fail(403, 'Not allowed');
@@ -382,9 +384,17 @@ async function stt(env, req, url) {
   const q = url.searchParams.get('lang') || 'en', language = STT_LANG[q] || q; if (!STT_OK.has(language)) throw new Fail(400, 'Unknown language');
   if (+(req.headers.get('content-length') || 0) > STT_MAX) throw new Fail(413, 'Recording too long');
   const b = new Uint8Array(await req.arrayBuffer()); if (b.length < 2000 || b.length > STT_MAX || String.fromCharCode(...b.subarray(0, 4)) !== 'RIFF') throw new Fail(400, 'Bad recording');
-  let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-  const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language, task: 'transcribe', vad_filter: true, condition_on_previous_text: false });
-  return { text: String((r && r.text) || '').trim().slice(0, 300) };
+  /* two listeners: Nova-3 is better at South Indian languages, Bengali, Marathi and Gujarati; Whisper is better at Hindi and the rest, and is the second opinion */
+  const whisper = async () => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language, task: 'transcribe', vad_filter: true, condition_on_previous_text: false, ...(STT_HINT[language] ? { initial_prompt: STT_HINT[language] } : {}) });
+    return String((r && r.text) || '') };
+  const nova = async () => { const r = await env.AI.run('@cf/deepgram/nova-3', { audio: { body: new Response(b).body, contentType: 'audio/wav' }, language });
+    const c = r && r.results && r.results.channels && r.results.channels[0]; return String((c && c.alternatives && c.alternatives[0] && c.alternatives[0].transcript) || '') };
+  const run = STT_NOVA.has(language) ? [nova, whisper] : [whisper], out = await Promise.allSettled(run.map(f => f()));
+  out.forEach((o, i) => { if (o.status === 'rejected') console.log('stt', run[i].name, language, String(o.reason && o.reason.message).slice(0, 200)) });
+  if (out.every(o => o.status === 'rejected')) throw new Fail(503, 'Voice service is busy');
+  const all = out.map(o => o.status === 'fulfilled' ? o.value.trim().slice(0, 300) : '');
+  return { text: all.find(Boolean) || '', alts: all.filter(Boolean).slice(1) };
 }
 
 export default {
