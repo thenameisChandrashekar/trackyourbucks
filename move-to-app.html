@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Move to the app — Track your Bucks</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.45 system-ui,sans-serif;margin:0;background:#f5f5f5;color:#111}main{max-width:420px;margin:0 auto;padding:48px 24px}h1{font-size:26px;line-height:1.2;margin:0 0 10px}p{color:#555;margin:0 0 22px}button,input{font:inherit;width:100%;box-sizing:border-box;border-radius:14px;padding:15px;border:0;margin-bottom:12px}button{background:#111;color:#fff;font-weight:600}input{border:1px solid #ccc;background:#fff;color:#111}#save{background:transparent;color:inherit;border:1px solid #999}[hidden]{display:none}@media(prefers-color-scheme:dark){body{background:#000;color:#fff}p{color:#aaa}button{background:#fff;color:#111}input{background:#1c1c1e;color:#fff;border-color:#444}}</style></head>
+<body><main><h1 id="h">Bring your entries to the app</h1><p id="p"></p>
+<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Your 4-digit app lock PIN" aria-label="App lock PIN" hidden>
+<button id="go" hidden>Send to the app</button><button id="save" hidden>Save a backup file instead</button></main>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, n = location.hash.slice(1), raw = null, s = null;
+  try { raw = localStorage.getItem('kharcha.v1'); s = JSON.parse(raw); } catch (e) {}
+  if (!/^[0-9a-f]{32}$/.test(n)) { $('p').textContent = 'Open this from the Track your Bucks app: Profile → Bring entries from Chrome.'; return; }
+  if (!s || !s.txns || !s.txns.length) { $('p').textContent = 'There are no entries in this browser. If you used a different browser, open the old app there, save a backup, then restore it in the new app.'; return; }
+  var locked = !!(s.lock && s.lock.pinHash), tries = 0, until = 0;
+  $('p').textContent = s.txns.length + (s.txns.length === 1 ? ' entry' : ' entries') + ' found. They go straight to the app on this phone and nothing is uploaded. Your data also stays here.';
+  $('pin').hidden = !locked; $('go').hidden = $('save').hidden = false;
+  async function ok() {
+    if (!locked) return true; if (Date.now() < until) { $('p').textContent = 'Too many tries. Wait 30 seconds.'; return false; }
+    var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s.lock.salt + $('pin').value));
+    if (Array.from(new Uint8Array(h), function (x) { return x.toString(16).padStart(2, '0'); }).join('') === s.lock.pinHash) return true;
+    if (++tries >= 5) { tries = 0; until = Date.now() + 30000; } $('p').textContent = 'Wrong PIN, try again.'; $('pin').value = ''; return false;
+  }
+  $('go').onclick = async function () {
+    if (!(await ok())) return;
+    var d = {}; ['kharcha.v1', 'kharcha.prefs', 'kharcha.inbox'].forEach(function (k) { var v = localStorage.getItem(k); if (v != null) d[k] = v; });
+    var z = new Uint8Array(await new Response(new Blob([JSON.stringify({ v: 1, data: d })]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()), t = '';
+    for (var i = 0; i < z.length; i += 8192) t += String.fromCharCode.apply(null, z.subarray(i, i + 8192));
+    var b = btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    if (b.length > 300000) { $('p').textContent = 'You have too many entries to send this way. Save a backup file, then use Restore in the app.'; $('go').hidden = true; return; }
+    location.href = 'intent://move?n=' + n + '&d=' + b + '#Intent;scheme=trackyourbucks;package=com.trackyourbucks.app;end';
+  };
+  $('save').onclick = async function () {
+    if (!(await ok())) return;
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' }));
+    a.download = 'trackyourbucks-backup.json'; document.body.appendChild(a); a.click(); a.remove();
+  };
+})();
+</script></body></html>
