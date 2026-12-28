@@ -38,11 +38,11 @@ function safeEq(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.
 let jwkCache = { at: 0, keys: [] };
 async function verifyIdToken(tok, project) {
   const [h, p, s] = String(tok || '').split('.'); if (!s) throw new Fail(401, 'Sign in first');
-  const head = JSON.parse(new TextDecoder().decode(fromB64u(h))), pay = JSON.parse(new TextDecoder().decode(fromB64u(p)));
+  let head, pay; try { head = JSON.parse(new TextDecoder().decode(fromB64u(h))); pay = JSON.parse(new TextDecoder().decode(fromB64u(p))); } catch (e) { throw new Fail(401, 'Sign in again'); }
   if (Date.now() - jwkCache.at > 3600e3) { const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'); jwkCache = { at: Date.now(), keys: (await r.json()).keys || [] } }
   const jwk = jwkCache.keys.find(k => k.kid === head.kid); if (!jwk || head.alg !== 'RS256') throw new Fail(401, 'Sign in again');
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, fromB64u(s), enc.encode(h + '.' + p));
+  let ok = false; try { ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, fromB64u(s), enc.encode(h + '.' + p)); } catch (e) { throw new Fail(401, 'Sign in again'); }
   const now = Date.now() / 1000;
   if (!ok || pay.aud !== project || pay.iss !== 'https://securetoken.google.com/' + project || !(pay.exp > now) || !pay.sub) throw new Fail(401, 'Sign in again');
   return { uid: pay.sub, email: pay.email || '' };
