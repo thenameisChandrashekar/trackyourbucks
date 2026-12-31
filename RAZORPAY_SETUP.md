@@ -48,7 +48,7 @@ Razorpay Dashboard → **Webhooks → Add new**
 Also add `https://thenameischandrashekar.github.io` under **Account & Settings → Website/App details**.
 
 ## 7. Switch it on
-Send Claude the worker address (it's not a secret). It goes into `PAY_SERVER` in `index.html`; until then the app keeps using direct UPI.
+Put the worker address (it's not a secret) into `PAY_SERVER` in `index.html`. Until then the app keeps using direct UPI.
 
 ## What users get
 - **Pay:** every UPI app, UPI ID, debit/credit cards, netbanking — Pro turns on instantly.

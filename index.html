@@ -2245,7 +2245,7 @@ function schedulePush(){if(!cloudReady()||!cloudUser)return;if(!isPro())return;t
 async function pushNow(){
   if(!cloudReady()||!cloudUser||!isPro())return;
   clearTimeout(syncT);try{cloudState='syncing';const json=await zpack(JSON.stringify(cloudData()));
-    if(json.length>900000)toast('Backup is getting large — export a backup and tell Claude to split it','warn');
+    if(json.length>900000)toast('Backup is getting large. Export a backup and contact support','warn');
     await Cloud.push(json,S.updatedAt||Date.now());prefs.lastPull=Date.now();savePrefs();S.syncedAt=Date.now();storeLocal();cloudState='synced'}
   catch(e){cloudState='error';console.warn(e)}
 }
